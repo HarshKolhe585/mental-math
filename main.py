@@ -27,6 +27,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
+
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -59,6 +61,10 @@ CREATE TABLE IF NOT EXISTS answers(
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, game_id TEXT, mode TEXT,
   elapsed REAL, ok INTEGER, created REAL);
 CREATE INDEX IF NOT EXISTS idx_answers_user_created ON answers(user_id, created);
+CREATE TABLE IF NOT EXISTS daily_stats(
+  user_id INTEGER, day TEXT, mode TEXT, answers INTEGER DEFAULT 0,
+  correct INTEGER DEFAULT 0, time_sum REAL DEFAULT 0, best_streak INTEGER DEFAULT 0,
+  PRIMARY KEY (user_id, day, mode));
 """
 
 
@@ -87,6 +93,20 @@ def ensure_columns(conn):
                  "id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, game_id TEXT, mode TEXT, "
                  "elapsed REAL, ok INTEGER, created REAL)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_answers_user_created ON answers(user_id, created)")
+    conn.execute("CREATE TABLE IF NOT EXISTS daily_stats("
+                 "user_id INTEGER, day TEXT, mode TEXT, answers INTEGER DEFAULT 0, "
+                 "correct INTEGER DEFAULT 0, time_sum REAL DEFAULT 0, best_streak INTEGER DEFAULT 0, "
+                 "PRIMARY KEY (user_id, day, mode))")
+    conn.execute("""
+        INSERT OR IGNORE INTO daily_stats(user_id, day, mode, answers, correct, time_sum, best_streak)
+        SELECT user_id, date(created, 'unixepoch', 'localtime') AS day, mode,
+               COUNT(*) AS answers,
+               SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) AS correct,
+               SUM(CASE WHEN ok=1 THEN elapsed ELSE 0 END) AS time_sum,
+               0 AS best_streak
+        FROM answers
+        GROUP BY user_id, day, mode
+    """)
 
 
 with db() as _c:
@@ -217,6 +237,17 @@ def login(creds: Creds, request: Request, response: Response):
         if guest["is_guest"] and guest["id"] != u["id"]:
             c.execute("UPDATE games SET user_id=? WHERE user_id=?", (u["id"], guest["id"]))
             c.execute("UPDATE answers SET user_id=? WHERE user_id=?", (u["id"], guest["id"]))
+            for r in c.execute("SELECT * FROM daily_stats WHERE user_id=?", (guest["id"],)).fetchall():
+                c.execute("""
+                    INSERT INTO daily_stats(user_id, day, mode, answers, correct, time_sum, best_streak)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id, day, mode) DO UPDATE SET
+                      answers = answers + excluded.answers,
+                      correct = correct + excluded.correct,
+                      time_sum = time_sum + excluded.time_sum,
+                      best_streak = MAX(best_streak, excluded.best_streak)
+                """, (u["id"], r["day"], r["mode"], r["answers"], r["correct"], r["time_sum"], r["best_streak"]))
+            c.execute("DELETE FROM daily_stats WHERE user_id=?", (guest["id"],))
             c.execute("UPDATE users SET best_separate=MAX(best_separate,?), "
                       "best_mixed=MAX(best_mixed,?), "
                       "total_correct=total_correct+? WHERE id=?",
@@ -277,6 +308,17 @@ def auth_google(req: GoogleAuthReq, request: Request, response: Response):
             if current_guest["is_guest"] and current_guest["id"] != existing["id"]:
                 c.execute("UPDATE games SET user_id=? WHERE user_id=?", (existing["id"], current_guest["id"]))
                 c.execute("UPDATE answers SET user_id=? WHERE user_id=?", (existing["id"], current_guest["id"]))
+                for r in c.execute("SELECT * FROM daily_stats WHERE user_id=?", (current_guest["id"],)).fetchall():
+                    c.execute("""
+                        INSERT INTO daily_stats(user_id, day, mode, answers, correct, time_sum, best_streak)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(user_id, day, mode) DO UPDATE SET
+                          answers = answers + excluded.answers,
+                          correct = correct + excluded.correct,
+                          time_sum = time_sum + excluded.time_sum,
+                          best_streak = MAX(best_streak, excluded.best_streak)
+                    """, (existing["id"], r["day"], r["mode"], r["answers"], r["correct"], r["time_sum"], r["best_streak"]))
+                c.execute("DELETE FROM daily_stats WHERE user_id=?", (current_guest["id"],))
                 c.execute("UPDATE users SET best_separate=MAX(best_separate,?), "
                           "best_mixed=MAX(best_mixed,?), "
                           "total_correct=total_correct+? WHERE id=?",
@@ -392,6 +434,20 @@ def answer(req: AnswerReq, request: Request, response: Response):
         c.execute("INSERT INTO answers(user_id, game_id, mode, elapsed, ok, created) VALUES (?,?,?,?,?,?)",
                   (u["id"], req.game_id, g["mode"], elapsed, int(ok), time.time()))
 
+        # Record into daily_stats (time_sum is total seconds of CORRECT answers only)
+        today_str = datetime.date.today().isoformat()
+        corr_inc = 1 if ok else 0
+        time_inc = elapsed if ok else 0.0
+        c.execute("""
+            INSERT INTO daily_stats(user_id, day, mode, answers, correct, time_sum, best_streak)
+            VALUES (?, ?, ?, 1, ?, ?, ?)
+            ON CONFLICT(user_id, day, mode) DO UPDATE SET
+              answers = answers + 1,
+              correct = correct + excluded.correct,
+              time_sum = time_sum + excluded.time_sum,
+              best_streak = MAX(best_streak, excluded.best_streak)
+        """, (u["id"], today_str, g["mode"], corr_inc, time_inc, s.streak))
+
     guided_chain = g["mode"] == "mixed" and bool(g["guided"])
     reveal = g["mode"] == "separate" or bool(g["guided"])  # Memory mode gives no hints
     return {"ok": ok, "your": value, "elapsed": round(elapsed, 2),
@@ -433,6 +489,164 @@ def leaderboard(request: Request, response: Response, mode: str = "all"):
     return {"rows": [{"rank": i + 1, "username": r["username"], "best": r["best"]}
                      for i, r in enumerate(rows)],
             "me": {"best": mine, "rank": rank, "guest": bool(u["is_guest"])}}
+
+
+# ----------------------------------------------------------------------------
+# Learning Curve: fits power law of practice (time = a * n^b)
+# ----------------------------------------------------------------------------
+def fit_learning_curve(days):
+    """
+    Fit power law of practice: time = a * n^b (b < 0 means improving).
+    days is a list of {'day', 'correct', 'time_sum'} sorted by day (only days with correct > 0).
+    """
+    if len(days) < 7:
+        return {"ready": False, "have": len(days), "need": 7}
+
+    N = len(days)
+    n_arr = np.arange(1, N + 1, dtype=float)
+    y_arr = np.array([float(d["time_sum"]) / float(d["correct"]) for d in days], dtype=float)
+    correct_counts = np.array([float(d["correct"]) for d in days], dtype=float)
+    weights = np.sqrt(correct_counts)
+
+    log_n = np.log(n_arr)
+    log_y = np.log(y_arr)
+
+    b, log_a = np.polyfit(log_n, log_y, 1, w=weights)
+    a = float(np.exp(log_a))
+    b = float(b)
+
+    log_y_fit = log_a + b * log_n
+    ss_res = float(np.sum((log_y - log_y_fit) ** 2))
+    ss_tot = float(np.sum((log_y - np.mean(log_y)) ** 2))
+    r2 = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else 1.0
+
+    improving = bool(b < 0)
+    fitted = [float(a * (k ** b)) for k in range(1, N + 1)]
+
+    if improving:
+        forecast = [{"n": k, "avg": round(float(max(0.3, a * (k ** b))), 2)} for k in range(N + 1, N + 31)]
+        speedup_per_doubling = round(float((1.0 - 2.0 ** b) * 100.0), 1)
+    else:
+        forecast = []
+        speedup_per_doubling = 0.0
+
+    points = [
+        {"n": i + 1, "day": d["day"], "avg": round(float(y_arr[i]), 2), "fit": round(float(fitted[i]), 2)}
+        for i, d in enumerate(days)
+    ]
+
+    return {
+        "ready": True,
+        "points": points,
+        "forecast": forecast,
+        "a": round(float(a), 3),
+        "b": round(float(b), 3),
+        "r2": round(float(r2), 2),
+        "improving": improving,
+        "first_fit": round(float(fitted[0]), 2),
+        "now_fit": round(float(fitted[-1]), 2),
+        "forecast_end": round(float(forecast[-1]["avg"]), 2) if forecast else None,
+        "speedup_per_doubling": speedup_per_doubling
+    }
+
+
+# ----------------------------------------------------------------------------
+# Performance Endpoint
+# ----------------------------------------------------------------------------
+@app.get("/api/performance")
+def performance(request: Request, response: Response):
+    with db() as c:
+        u = get_user(c, request, response)
+        uid = u["id"]
+
+        rows = c.execute(
+            "SELECT day, mode, answers, correct, time_sum, best_streak "
+            "FROM daily_stats WHERE user_id=? ORDER BY day ASC", (uid,)
+        ).fetchall()
+
+        series = {"separate": [], "mixed": []}
+        all_days_map = {}
+        activity = {}
+        total_answers = 0
+        total_correct = 0
+        total_time = 0.0
+
+        for r in rows:
+            d = r["day"]
+            mode = r["mode"]
+            row_dict = {
+                "day": d,
+                "answers": r["answers"],
+                "correct": r["correct"],
+                "time_sum": round(r["time_sum"], 2),
+                "best_streak": r["best_streak"]
+            }
+            if mode in series:
+                series[mode].append(row_dict)
+
+            if d not in all_days_map:
+                all_days_map[d] = {"day": d, "answers": 0, "correct": 0, "time_sum": 0.0}
+            all_days_map[d]["answers"] += r["answers"]
+            all_days_map[d]["correct"] += r["correct"]
+            all_days_map[d]["time_sum"] += r["time_sum"]
+
+            activity[d] = activity.get(d, 0) + r["answers"]
+            total_answers += r["answers"]
+            total_correct += r["correct"]
+            total_time += r["time_sum"]
+
+        # Build learning curve day lists (correct > 0, sorted by day)
+        all_curve_days = [
+            {"day": d, "correct": all_days_map[d]["correct"], "time_sum": all_days_map[d]["time_sum"]}
+            for d in sorted(all_days_map.keys()) if all_days_map[d]["correct"] > 0
+        ]
+        sep_curve_days = [
+            {"day": r["day"], "correct": r["correct"], "time_sum": r["time_sum"]}
+            for r in series["separate"] if r["correct"] > 0
+        ]
+        mix_curve_days = [
+            {"day": r["day"], "correct": r["correct"], "time_sum": r["time_sum"]}
+            for r in series["mixed"] if r["correct"] > 0
+        ]
+
+        curve = {
+            "all": fit_learning_curve(all_curve_days),
+            "separate": fit_learning_curve(sep_curve_days),
+            "mixed": fit_learning_curve(mix_curve_days)
+        }
+
+        today_date = datetime.date.today()
+        yesterday_date = today_date - datetime.timedelta(days=1)
+        active_dates = sorted([datetime.date.fromisoformat(d) for d in activity.keys() if activity[d] > 0])
+        current_streak = 0
+        if active_dates and active_dates[-1] in (today_date, yesterday_date):
+            current_streak = 1
+            idx = len(active_dates) - 1
+            while idx > 0 and (active_dates[idx] - active_dates[idx - 1]).days == 1:
+                current_streak += 1
+                idx -= 1
+
+        accuracy = round(100.0 * total_correct / total_answers, 1) if total_answers > 0 else 0.0
+        avg_time = round(total_time / total_correct, 2) if total_correct > 0 else 0.0
+
+        totals = {
+            "answers": total_answers,
+            "correct": total_correct,
+            "time_sum": round(total_time, 2),
+            "accuracy": accuracy,
+            "avg_time": avg_time
+        }
+
+        return {
+            "series": series,
+            "totals": totals,
+            "activity": activity,
+            "streak": current_streak,
+            "today": today_date.isoformat(),
+            "since": u["created"],
+            "guest": bool(u["is_guest"]),
+            "curve": curve
+        }
 
 
 # ----------------------------------------------------------------------------
