@@ -21,6 +21,7 @@
       --muted: #6B7280;
       --line: #E5E7EB;
       --accent: #2F5BEA;
+      --series2: #ff7849;
       --on-accent: #fff;
       --good: #1E8E5A;
       --bad: #C93C3C;
@@ -34,6 +35,7 @@
       --muted: #9AA3AF;
       --line: #272D36;
       --accent: #6C8CFF;
+      --series2: #ff922b;
       --on-accent: #0F1216;
       --good: #3DD68C;
       --bad: #FF7B7B;
@@ -615,6 +617,49 @@
       backdrop-filter: blur(2px);
     }
 
+    .dgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .learn-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    @media (max-width: 600px) {
+      .learn-tiles {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tile {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .tile small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .tile b {
+      font-size: 20px;
+      font-family: var(--font-px);
+      color: var(--ink);
+    }
+
     .stats-header {
       display: flex;
       justify-content: space-between;
@@ -911,97 +956,147 @@
         <p class="muted" style="margin:0;font-size:12px">Track your calculation speed and daily improvement from Day 1</p>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button type="button" id="demoStatsBtn" class="ghost" style="font-size:12px;padding:6px 12px;display:flex;align-items:center;gap:6px" title="Preview dashboard with sample multi-day training data">👁️ Sample Preview</button>
+        <button type="button" id="demoStatsBtn" class="ghost" style="font-size:12px;padding:6px 12px;display:flex;align-items:center;gap:6px" title="Preview dashboard with sample multi-day training data">👁️ Preview with sample data</button>
         <button type="button" id="statsClose" class="ghost icon" style="width:32px;height:32px;font-size:16px" title="Close">✕</button>
       </div>
     </div>
 
-    <!-- Summary Cards -->
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-label">Daily Streak</div>
-        <div class="stat-val" id="stStreak">🔥 0 Days</div>
-        <div class="stat-sub" id="stLongestStreak">Best: 0 Days</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Avg. Calc Time</div>
-        <div class="stat-val" id="stAvgTime">⚡ 0.00s</div>
-        <div class="stat-sub" id="stBestTime">Fastest: 0.00s</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Accuracy</div>
-        <div class="stat-val" id="stAccuracy">🎯 0%</div>
-        <div class="stat-sub" id="stCorrectWrong">0 correct · 0 wrong</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Submissions</div>
-        <div class="stat-val" id="stTotalAns">📝 0</div>
-        <div class="stat-sub" id="stSubsYear">Last year: 0</div>
-      </div>
-    </div>
+    <div id="dashView">
+      <div class="dgrid">
+        <!-- Summary Cards -->
+        <div class="stats-grid card wide" style="margin-bottom:0">
+          <div class="stat-box">
+            <div class="stat-label">Daily Streak</div>
+            <div class="stat-val" id="stStreak">🔥 0 Days</div>
+            <div class="stat-sub" id="stLongestStreak">Best: 0 Days</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Avg. Calc Time</div>
+            <div class="stat-val" id="stAvgTime">⚡ 0.00s</div>
+            <div class="stat-sub" id="stBestTime">Fastest: 0.00s</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Accuracy</div>
+            <div class="stat-val" id="stAccuracy">🎯 0%</div>
+            <div class="stat-sub" id="stCorrectWrong">0 correct · 0 wrong</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Submissions</div>
+            <div class="stat-val" id="stTotalAns">📝 0</div>
+            <div class="stat-sub" id="stSubsYear">Last year: 0</div>
+          </div>
+        </div>
 
-    <!-- 1. Calculation Speed Improvement Line Graph -->
-    <div class="stats-section">
-      <div class="stats-sec-head">
-        <div>
-          <h3 style="margin:0 0 2px">Calculation Speed Improvement</h3>
-          <p class="muted" style="margin:0;font-size:12px">Avg. seconds per question over days (Lower is faster!)</p>
+        <!-- Learning Curve Card -->
+        <div class="card wide" id="learnCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <h3 style="margin:0">Learning curve</h3>
+            <div class="tabs" id="learnTabs">
+              <button data-m="all" class="on">All</button>
+              <button data-m="separate">Separate</button>
+              <button data-m="mixed">Mixed</button>
+            </div>
+          </div>
+          <div class="learn-tiles">
+            <div class="tile">
+              <small>First-day average</small>
+              <b id="learnFirst">—</b>
+            </div>
+            <div class="tile">
+              <small>Current average</small>
+              <b id="learnNow">—</b>
+            </div>
+            <div class="tile">
+              <small>Forecast, 30 days ahead</small>
+              <b id="learnForecast">—</b>
+            </div>
+          </div>
+          <div class="learn-legend" style="display:flex;align-items:center;gap:18px;font-size:12px;margin:8px 0 12px;color:var(--muted);flex-wrap:wrap">
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block"></span> Daily average (dot)</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:2.5px;background:var(--accent);display:inline-block"></span> Fitted curve (solid)</span>
+            <span style="display:flex;align-items:center;gap:6px"><span style="width:18px;height:2px;border-top:2px dashed var(--series2);display:inline-block"></span> Forecast (dashed)</span>
+          </div>
+          <div id="learnChart" style="width:100%;overflow-x:auto"></div>
+          <p id="learnNote" class="muted" style="margin:10px 0 0;font-size:12px"></p>
         </div>
-        <div class="tabs" id="speedModeTabs" style="margin:0">
-          <button data-sm="all" class="on">All</button>
-          <button data-sm="separate">Separate</button>
-          <button data-sm="mixed">Mixed</button>
-        </div>
-      </div>
-      <div id="improvementBanner" class="improv-banner" hidden></div>
-      <div id="speedChartWrap" class="chart-container">
-        <!-- SVG rendered by renderSpeedChart() -->
-      </div>
-    </div>
 
-    <!-- 2. Right vs Wrong Answer Ratio (Pie / Doughnut Chart) -->
-    <div class="stats-section">
-      <div class="stats-sec-head">
-        <div>
-          <h3 style="margin:0 0 2px">Right vs. Wrong Answers</h3>
-          <p class="muted" style="margin:0;font-size:12px">Accuracy ratio breakdown</p>
+        <!-- 1. Calculation Speed Improvement Line Graph -->
+        <div class="card wide stats-section" style="margin-bottom:0">
+          <div class="stats-sec-head">
+            <div>
+              <h3 style="margin:0 0 2px">Calculation Speed Improvement</h3>
+              <p class="muted" style="margin:0;font-size:12px">Avg. seconds per question over days (Lower is faster!)</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="tabs" id="speedIntervalTabs" style="margin:0">
+                <button data-range="15">15 Days</button>
+                <button data-range="30">1 Month</button>
+                <button data-range="90">3 Months</button>
+                <button data-range="all" class="on">All Time</button>
+              </div>
+              <div class="tabs" id="speedModeTabs" style="margin:0">
+                <button data-sm="all" class="on">All</button>
+                <button data-sm="separate">Separate</button>
+                <button data-sm="mixed">Mixed</button>
+              </div>
+            </div>
+          </div>
+          <div id="improvementBanner" class="improv-banner" hidden></div>
+          <div id="speedChartWrap" class="chart-container">
+            <!-- SVG rendered by renderSpeedChart() -->
+          </div>
         </div>
-      </div>
-      <div class="ratio-container">
-        <div id="ratioChartWrap" style="display:flex;justify-content:center;align-items:center">
-          <!-- SVG Doughnut Chart -->
-        </div>
-        <div class="ratio-details" id="ratioDetails">
-          <!-- Text breakdown -->
-        </div>
-      </div>
-    </div>
 
-    <!-- 3. Streak / Activity Calendar Heatmap (LeetCode / GitHub style) -->
-    <div class="stats-section">
-      <div class="stats-sec-head">
-        <div>
-          <h3 style="margin:0 0 2px" id="calTitle">Activity Calendar</h3>
-          <p class="muted" style="margin:0;font-size:12px" id="calSubtitle">0 submissions in the last year</p>
+        <!-- 2. Right vs Wrong Answer Ratio (Pie / Doughnut Chart) -->
+        <div class="card wide stats-section" style="margin-bottom:0">
+          <div class="stats-sec-head">
+            <div>
+              <h3 style="margin:0 0 2px">Right vs. Wrong Answers</h3>
+              <p class="muted" style="margin:0;font-size:12px">Accuracy ratio breakdown</p>
+            </div>
+            <div class="tabs" id="pieTabs" style="margin:0">
+              <button data-m="all" class="on">All</button>
+              <button data-m="separate">Separate</button>
+              <button data-m="mixed">Mixed</button>
+            </div>
+          </div>
+          <div class="ratio-container">
+            <div id="ratioChartWrap" style="display:flex;justify-content:center;align-items:center">
+              <!-- SVG Doughnut Chart -->
+            </div>
+            <div class="ratio-details" id="ratioDetails">
+              <!-- Text breakdown -->
+            </div>
+          </div>
         </div>
-      </div>
-      <div id="calendarHeatmapWrap" class="heatmap-container">
-        <!-- SVG Heatmap -->
-      </div>
-      <div class="heatmap-footer">
-        <div class="heatmap-badges" id="calBadges">
-          <span class="badge">🔥 Current Streak: <b id="calCurStreak">0 days</b></span>
-          <span class="badge">🏆 Longest Streak: <b id="calMaxStreak">0 days</b></span>
-          <span class="badge">📅 Active Days: <b id="calActiveDays">0 days</b></span>
-        </div>
-        <div class="heatmap-legend">
-          <span>Less</span>
-          <span class="legend-cell" style="background:var(--heat-0)"></span>
-          <span class="legend-cell" style="background:var(--heat-1)"></span>
-          <span class="legend-cell" style="background:var(--heat-2)"></span>
-          <span class="legend-cell" style="background:var(--heat-3)"></span>
-          <span class="legend-cell" style="background:var(--heat-4)"></span>
-          <span>More</span>
+
+        <!-- 3. Streak / Activity Calendar Heatmap (LeetCode / GitHub style) -->
+        <div class="card wide stats-section" style="margin-bottom:0">
+          <div class="stats-sec-head">
+            <div>
+              <h3 style="margin:0 0 2px" id="calTitle">Activity Calendar</h3>
+              <p class="muted" style="margin:0;font-size:12px" id="calSubtitle">0 submissions in the last year</p>
+            </div>
+          </div>
+          <div id="calendarHeatmapWrap" class="heatmap-container">
+            <!-- SVG Heatmap -->
+          </div>
+          <div class="heatmap-footer">
+            <div class="heatmap-badges" id="calBadges">
+              <span class="badge">🔥 Current Streak: <b id="calCurStreak">0 days</b></span>
+              <span class="badge">🏆 Longest Streak: <b id="calMaxStreak">0 days</b></span>
+              <span class="badge">📅 Active Days: <b id="calActiveDays">0 days</b></span>
+            </div>
+            <div class="heatmap-legend">
+              <span>Less</span>
+              <span class="legend-cell" style="background:var(--heat-0)"></span>
+              <span class="legend-cell" style="background:var(--heat-1)"></span>
+              <span class="legend-cell" style="background:var(--heat-2)"></span>
+              <span class="legend-cell" style="background:var(--heat-3)"></span>
+              <span class="legend-cell" style="background:var(--heat-4)"></span>
+              <span>More</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1345,114 +1440,324 @@
     };
     setInterval(() => { if (!document.hidden) loadBoard(); }, 10000);   // near-real-time refresh
 
-    /* ---------- performance dashboard & journey ---------- */
-    let currentStatsData = null;
-    let realStatsData = null;
+    /* ---------- performance dashboard & learning curve ---------- */
+    let perf = null;
+    let realPerfData = null;
     let demoMode = false;
+    let learnMode = "all";
     let currentSpeedMode = "all";
+    let speedInterval = "all";
 
-    function getSampleStatsData() {
-      const today = new Date();
-      const timeline = [];
-      const heatmap = {};
-      const baseDays = [
-        { d: 6, all: 3.82, sep: 3.65, mix: 4.10, cnt: 24, ok: 20 },
-        { d: 5, all: 3.25, sep: 3.05, mix: 3.50, cnt: 30, ok: 26 },
-        { d: 4, all: 2.75, sep: 2.50, mix: 3.05, cnt: 36, ok: 32 },
-        { d: 3, all: 2.30, sep: 2.10, mix: 2.55, cnt: 42, ok: 38 },
-        { d: 2, all: 2.05, sep: 1.85, mix: 2.30, cnt: 48, ok: 44 },
-        { d: 1, all: 1.82, sep: 1.65, mix: 2.05, cnt: 52, ok: 48 },
-        { d: 0, all: 1.65, sep: 1.48, mix: 1.85, cnt: 55, ok: 52 },
-      ];
+    function svg(tag, attrs = {}, text = "") {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text !== undefined && text !== null && text !== "") el.textContent = text;
+      return el;
+    }
 
-      baseDays.forEach(b => {
-        const dt = new Date(today);
-        dt.setDate(dt.getDate() - b.d);
-        const yyyy = dt.getFullYear();
-        const mm = String(dt.getMonth() + 1).padStart(2, "0");
-        const dd = String(dt.getDate()).padStart(2, "0");
-        const key = `${yyyy}-${mm}-${dd}`;
-        const lbl = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        timeline.push({
-          date: key,
-          label: lbl,
-          all: b.all,
-          separate: b.sep,
-          mixed: b.mix,
-          count: b.cnt,
-          correct: b.ok,
-          wrong: b.cnt - b.ok
-        });
-        heatmap[key] = b.cnt;
-      });
+    function niceMax(val) {
+      if (!val || val <= 0) return 10;
+      const target = val * 1.05;
+      const mag = Math.pow(10, Math.floor(Math.log10(target)));
+      const norm = target / mag;
+      let nice;
+      if (norm <= 1) nice = 1;
+      else if (norm <= 2) nice = 2;
+      else if (norm <= 2.5) nice = 2.5;
+      else if (norm <= 5) nice = 5;
+      else nice = 10;
+      return Math.ceil(nice * mag);
+    }
 
-      // Scatter practice across past weeks for rich heatmap
-      for (let w = 1; w < 48; w++) {
-        const pDays = [1, 2, 4, 5];
-        pDays.forEach(pd => {
-          const pastDt = new Date(today);
-          pastDt.setDate(pastDt.getDate() - (w * 7 + pd));
-          const k = pastDt.toISOString().slice(0, 10);
-          heatmap[k] = (w % 4 + 1) * 4;
-        });
+    function fmtNum(n, decimals = 1) {
+      return typeof n === "number" ? n.toFixed(decimals) : n;
+    }
+
+    function fmtDay(dayStr) {
+      try {
+        const [y, m, d] = dayStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      } catch {
+        return dayStr;
+      }
+    }
+
+    function dayNum(n) {
+      return "Day " + n;
+    }
+
+    function fitLearningCurveJS(days) {
+      if (!days || days.length < 7) {
+        return { ready: false, have: days ? days.length : 0, need: 7 };
+      }
+      const N = days.length;
+      let sumW = 0, sumX = 0, sumY = 0, sumXX = 0, sumXY = 0;
+      const n_arr = [], y_arr = [], w_arr = [];
+
+      for (let i = 0; i < N; i++) {
+        const n = i + 1;
+        const y = days[i].time_sum / days[i].correct;
+        const w = Math.sqrt(days[i].correct);
+        const lx = Math.log(n);
+        const ly = Math.log(y);
+
+        n_arr.push(n);
+        y_arr.push(y);
+        w_arr.push(w);
+
+        sumW += w;
+        sumX += w * lx;
+        sumY += w * ly;
+        sumXX += w * lx * lx;
+        sumXY += w * lx * ly;
       }
 
+      const b = (sumW * sumXY - sumX * sumY) / (sumW * sumXX - sumX * sumX);
+      const log_a = (sumY - b * sumX) / sumW;
+      const a = Math.exp(log_a);
+
+      let meanLy = 0;
+      for (let i = 0; i < N; i++) meanLy += Math.log(y_arr[i]);
+      meanLy /= N;
+      let ssRes = 0, ssTot = 0;
+      for (let i = 0; i < N; i++) {
+        const ly = Math.log(y_arr[i]);
+        const fitLy = log_a + b * Math.log(n_arr[i]);
+        ssRes += Math.pow(ly - fitLy, 2);
+        ssTot += Math.pow(ly - meanLy, 2);
+      }
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+      const improving = b < 0;
+
+      const fitted = [];
+      for (let k = 1; k <= N; k++) {
+        fitted.push(Math.round(a * Math.pow(k, b) * 100) / 100);
+      }
+
+      const forecast = [];
+      if (improving) {
+        for (let k = N + 1; k <= N + 30; k++) {
+          forecast.push({ n: k, avg: Math.round(Math.max(0.3, a * Math.pow(k, b)) * 100) / 100 });
+        }
+      }
+
+      const speedup_per_doubling = improving ? Math.round((1 - Math.pow(2, b)) * 1000) / 10 : 0;
+      const points = days.map((d, i) => ({
+        n: i + 1,
+        day: d.day,
+        avg: Math.round((d.time_sum / d.correct) * 100) / 100,
+        fit: fitted[i]
+      }));
+
       return {
-        summary: {
-          total_answers: 287,
-          correct_answers: 260,
-          wrong_answers: 27,
-          accuracy_pct: 90.6,
-          overall_avg_time: 1.65,
-          overall_best_time: 0.85,
-          improvement_secs: 2.17,
-          current_daily_streak: 7,
-          longest_daily_streak: 14,
-          active_days: 48,
-          subs_last_year: 742,
-          guest: false,
-          username: "ChampionMath"
-        },
-        timeline: timeline,
-        heatmap: heatmap
+        ready: true,
+        points,
+        forecast,
+        a: Math.round(a * 1000) / 1000,
+        b: Math.round(b * 1000) / 1000,
+        r2: Math.round(r2 * 100) / 100,
+        improving,
+        first_fit: fitted[0],
+        now_fit: fitted[fitted.length - 1],
+        forecast_end: forecast.length > 0 ? forecast[forecast.length - 1].avg : null,
+        speedup_per_doubling
       };
     }
 
-    function applyStatsView(data) {
-      currentStatsData = data;
-      const s = data.summary;
+    function demoPerf() {
+      const synthDaysAll = [];
+      const synthDaysSep = [];
+      const synthDaysMix = [];
 
-      $("#stStreak").textContent = `🔥 ${s.current_daily_streak} Days`;
-      $("#stLongestStreak").textContent = `Best: ${s.longest_daily_streak} Days`;
+      const today = new Date();
+      for (let n = 1; n <= 60; n++) {
+        const dt = new Date(today);
+        dt.setDate(dt.getDate() - (60 - n));
+        const dayStr = dt.toISOString().slice(0, 10);
+        // Multi-period speed improvement data: 6.8s down to 1.7s
+        const noise = 1.0 + (((n * 17 + 5) % 19) / 100.0 - 0.08);
+        const avg = 6.8 * Math.pow(n, -0.28) * noise;
+        const correct = 15;
+        const time_sum = Math.round(avg * correct * 100) / 100;
+        const row = { day: dayStr, answers: 18, correct: correct, time_sum: time_sum, best_streak: 8 };
 
-      $("#stAvgTime").textContent = `⚡ ${s.overall_avg_time}s`;
-      $("#stBestTime").textContent = `Fastest: ${s.overall_best_time}s`;
-
-      $("#stAccuracy").textContent = `🎯 ${s.accuracy_pct}%`;
-      $("#stCorrectWrong").textContent = `${s.correct_answers} correct · ${s.wrong_answers} wrong`;
-
-      $("#stTotalAns").textContent = `📝 ${s.total_answers}`;
-      $("#stSubsYear").textContent = `Last year: ${s.subs_last_year}`;
-
-      const banner = $("#improvementBanner");
-      if (s.improvement_secs != null && s.improvement_secs > 0) {
-        banner.hidden = false;
-        banner.innerHTML = `⚡ <span>You've improved by <b>${s.improvement_secs}s</b> per question compared to Day 1! Outstanding speed gains!</span>`;
-      } else if (data.timeline && data.timeline.length === 1) {
-        banner.hidden = false;
-        banner.innerHTML = `🌱 <span>Day 1 baseline recorded (<b>${data.timeline[0].all}s</b> avg). Play again tomorrow to start your multi-day speed curve!</span>`;
-      } else {
-        banner.hidden = true;
+        synthDaysAll.push(row);
+        if (n % 2 === 1) synthDaysSep.push(row);
+        if (n % 2 === 0 || n > 30) synthDaysMix.push(row);
       }
 
-      renderSpeedChart(data.timeline, currentSpeedMode);
-      renderRatioChart(s.correct_answers, s.wrong_answers, s.total_answers, s.accuracy_pct);
+      const curveAll = fitLearningCurveJS(synthDaysAll.slice(-30));
+      const curveSep = fitLearningCurveJS(synthDaysSep.slice(-30));
+      const curveMix = fitLearningCurveJS(synthDaysMix.slice(-30));
 
-      $("#calSubtitle").textContent = `${s.subs_last_year} submissions in the last year`;
-      $("#calCurStreak").textContent = `${s.current_daily_streak} days`;
-      $("#calMaxStreak").textContent = `${s.longest_daily_streak} days`;
-      $("#calActiveDays").textContent = `${s.active_days} days`;
-      renderCalendarHeatmap(data.heatmap, s.subs_last_year);
+      return {
+        series: { separate: synthDaysSep, mixed: synthDaysMix },
+        totals: { answers: 1080, correct: 900, time_sum: 2850.5, accuracy: 83.3, avg_time: 3.17 },
+        activity: {},
+        streak: 7,
+        today: today.toISOString().slice(0, 10),
+        since: Date.now() / 1000 - 60 * 86400,
+        guest: false,
+        curve: {
+          all: curveAll,
+          separate: curveSep,
+          mixed: curveMix
+        }
+      };
+    }
+
+    function learningChart(box, curve) {
+      box.innerHTML = "";
+      if (!curve || !curve.points || !curve.points.length) return;
+
+      const W = 480, H = 240;
+      const padL = 46, padR = 20, padT = 20, padB = 40;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const N = curve.points.length;
+      const hasForecast = curve.forecast && curve.forecast.length > 0;
+      const totalX = hasForecast ? N + curve.forecast.length : N;
+      const xMin = 1, xMax = Math.max(totalX, 1);
+
+      // Y max
+      const allY = curve.points.map(p => Math.max(p.avg, p.fit));
+      if (hasForecast) allY.push(...curve.forecast.map(f => f.avg));
+      const yMax = niceMax(Math.max(...allY));
+
+      const scaleX = n => padL + ((n - xMin) / Math.max(1, xMax - xMin)) * plotW;
+      const scaleY = v => padT + plotH - (v / yMax) * plotH;
+
+      const chart = svg("svg", {
+        viewBox: `0 0 ${W} ${H}`,
+        role: "img",
+        "aria-label": `Learning curve chart. First day fit: ${curve.first_fit}s, current fit: ${curve.now_fit}s, 30-day forecast: ${curve.forecast_end != null ? curve.forecast_end + 's' : 'none'}.`,
+        style: "width:100%;max-width:480px;height:auto;display:block;margin:0 auto"
+      });
+
+      // 5 horizontal gridlines
+      for (let i = 0; i < 5; i++) {
+        const v = (i / 4) * yMax;
+        const y = scaleY(v);
+        chart.appendChild(svg("line", {
+          x1: padL, y1: y, x2: W - padR, y2: y,
+          stroke: "var(--line)", "stroke-width": "1"
+        }));
+        chart.appendChild(svg("text", {
+          x: padL - 8, y: y + 4,
+          "text-anchor": "end", "font-size": "10",
+          fill: "var(--muted)", "font-family": "sans-serif"
+        }, (v % 1 === 0 ? v : v.toFixed(1)) + " s"));
+      }
+
+      // X axis line and ticks
+      chart.appendChild(svg("line", {
+        x1: padL, y1: padT + plotH, x2: W - padR, y2: padT + plotH,
+        stroke: "var(--line)", "stroke-width": "1.5"
+      }));
+
+      // X axis tick labels as integers
+      const xTickStep = xMax <= 15 ? 2 : xMax <= 35 ? 5 : 10;
+      for (let k = 1; k <= xMax; k++) {
+        if (k === 1 || k % xTickStep === 0 || k === xMax) {
+          const x = scaleX(k);
+          chart.appendChild(svg("line", {
+            x1: x, y1: padT + plotH, x2: x, y2: padT + plotH + 4,
+            stroke: "var(--line)", "stroke-width": "1"
+          }));
+          chart.appendChild(svg("text", {
+            x: x, y: padT + plotH + 16,
+            "text-anchor": "middle", "font-size": "10",
+            fill: "var(--muted)", "font-family": "sans-serif"
+          }, String(k)));
+        }
+      }
+
+      // X axis title
+      chart.appendChild(svg("text", {
+        x: padL + plotW / 2, y: H - 4,
+        "text-anchor": "middle", "font-size": "11",
+        fill: "var(--muted)", "font-family": "sans-serif"
+      }, "Practice day"));
+
+      // Fitted curve: solid line over n=1..N
+      let fitD = "";
+      curve.points.forEach((p, idx) => {
+        const x = scaleX(p.n);
+        const y = scaleY(p.fit);
+        fitD += (idx === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+      });
+      chart.appendChild(svg("path", {
+        d: fitD, fill: "none",
+        stroke: "var(--accent)", "stroke-width": "2.5",
+        "stroke-linecap": "round", "stroke-linejoin": "round"
+      }));
+
+      // Forecast: dashed path (stroke-dasharray 6 4) from the last fit point through forecast[]
+      if (hasForecast) {
+        const lastP = curve.points[curve.points.length - 1];
+        let fcD = `M ${scaleX(lastP.n)} ${scaleY(lastP.fit)}`;
+        curve.forecast.forEach(f => {
+          fcD += ` L ${scaleX(f.n)} ${scaleY(f.avg)}`;
+        });
+        chart.appendChild(svg("path", {
+          d: fcD, fill: "none",
+          stroke: "var(--series2)", "stroke-width": "2",
+          "stroke-dasharray": "6 4",
+          "stroke-linecap": "round", "stroke-linejoin": "round"
+        }));
+      }
+
+      // Dots: r=4, one per point, fill var(--accent), with <title> tooltip
+      curve.points.forEach(p => {
+        const cx = scaleX(p.n);
+        const cy = scaleY(p.avg);
+        const circle = svg("circle", {
+          cx, cy, r: "4", fill: "var(--accent)"
+        });
+        circle.appendChild(svg("title", {}, `Day ${p.n} (${p.day}): ${p.avg} s`));
+        chart.appendChild(circle);
+      });
+
+      box.appendChild(chart);
+    }
+
+    function renderLearning() {
+      const curve = perf && perf.curve ? perf.curve[learnMode] : null;
+      const box = $("#learnChart");
+      const firstTile = $("#learnFirst");
+      const nowTile = $("#learnNow");
+      const fcTile = $("#learnForecast");
+      const note = $("#learnNote");
+
+      if (!box) return;
+
+      if (!curve || !curve.ready) {
+        const have = curve ? curve.have : 0;
+        box.innerHTML = `<p class="muted" style="text-align:center;padding:40px 10px;margin:0">Practise on at least 7 different days to see your curve (you have ${have}).</p>`;
+        if (firstTile) firstTile.textContent = "—";
+        if (nowTile) nowTile.textContent = "—";
+        if (fcTile) fcTile.textContent = "—";
+        if (note) note.textContent = "";
+        return;
+      }
+
+      if (firstTile) firstTile.textContent = curve.first_fit + " s";
+      if (nowTile) nowTile.textContent = curve.now_fit + " s";
+      if (fcTile) {
+        fcTile.textContent = (curve.improving && curve.forecast_end != null)
+          ? curve.forecast_end + " s"
+          : "No improvement trend yet";
+      }
+
+      if (note) {
+        note.textContent = curve.improving
+          ? `Each time your practice doubles, you get about ${curve.speedup_per_doubling}% faster (learning rate b = ${curve.b}, fit R² = ${curve.r2}).`
+          : "No clear speed-up yet. Keep practising.";
+      }
+
+      learningChart(box, curve);
     }
 
     function renderCalendarHeatmap(heatmapData, subsLastYear) {
@@ -1460,9 +1765,8 @@
       if (!wrap) return;
 
       const today = new Date();
-      // End on the Saturday of the current week
       const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const dayOfWeek = endDate.getDay(); // 0 is Sun, 6 is Sat
+      const dayOfWeek = endDate.getDay();
       endDate.setDate(endDate.getDate() + (6 - dayOfWeek));
 
       const totalWeeks = 53;
@@ -1484,7 +1788,6 @@
 
       const curr = new Date(startDate);
       for (let w = 0; w < totalWeeks; w++) {
-        // Month label above the week
         const m = curr.getMonth();
         if (m !== lastMonth && w < totalWeeks - 1) {
           const monthName = curr.toLocaleString("en-US", { month: "short" });
@@ -1510,9 +1813,7 @@
           const ry = topMargin + d * (cellSize + cellGap);
 
           const isFuture = curr > today;
-          if (isFuture) {
-            color = "transparent";
-          }
+          if (isFuture) color = "transparent";
 
           const dateReadable = curr.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
           const tipText = isFuture ? "" : `${count} submission${count === 1 ? "" : "s"} on ${dateReadable}`;
@@ -1525,7 +1826,6 @@
         }
       }
 
-      // Day labels on the left (Mon, Wed, Fri)
       const dayLabels = `
         <text x="2" y="${topMargin + 1 * (cellSize + cellGap) + 9}" font-size="8" fill="var(--muted)">Mon</text>
         <text x="2" y="${topMargin + 3 * (cellSize + cellGap) + 9}" font-size="8" fill="var(--muted)">Wed</text>
@@ -1566,7 +1866,6 @@
       const minVal = Math.max(0, Math.min(...vals) - 0.4);
       const maxVal = Math.max(minVal + 1.2, Math.max(...vals) + 0.6);
 
-      // Y-axis gridlines & labels (4 steps)
       let yGrid = "";
       const steps = 4;
       for (let s = 0; s <= steps; s++) {
@@ -1578,10 +1877,11 @@
         `;
       }
 
-      // Points & Line Path
       let pathD = "";
       let circles = "";
       let xLabels = "";
+      const showAll = data.length <= 15;
+      const step = data.length <= 12 ? 1 : data.length <= 25 ? 2 : data.length <= 45 ? 4 : 8;
 
       data.forEach((d, i) => {
         const xPos = data.length === 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
@@ -1592,18 +1892,20 @@
         else pathD += ` L ${xPos} ${yPos}`;
 
         const tip = `${d.label || d.date}: ${yVal}s avg (${d.count} questions)`;
+        const shouldShowLabel = showAll || i === 0 || i === data.length - 1 || (i % step === 0);
 
-        // Bold vertex circle & speed value text (matching push-ups/produce sales references)
         circles += `
-          <circle cx="${xPos}" cy="${yPos}" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="3" style="cursor:pointer">
+          <circle cx="${xPos}" cy="${yPos}" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5" style="cursor:pointer">
             <title>${tip}</title>
           </circle>
-          <text x="${xPos}" y="${yPos - 11}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="middle" font-family="var(--font-px)">${yVal}s</text>
+          ${shouldShowLabel ? `<text x="${xPos}" y="${yPos - 9}" font-size="10" font-weight="700" fill="var(--ink)" text-anchor="middle" font-family="var(--font-px)">${yVal}s</text>` : ""}
         `;
 
-        xLabels += `
-          <text x="${xPos}" y="${H - 12}" font-size="10" fill="var(--muted)" text-anchor="middle">${d.label || d.date}</text>
-        `;
+        if (shouldShowLabel) {
+          xLabels += `
+            <text x="${xPos}" y="${H - 12}" font-size="10" fill="var(--muted)" text-anchor="middle">${d.label || d.date}</text>
+          `;
+        }
       });
 
       wrap.innerHTML = `
@@ -1624,7 +1926,7 @@
       if (!wrap || !details) return;
 
       const R = 64;
-      const C = 2 * Math.PI * R; // ~402.12
+      const C = 2 * Math.PI * R;
 
       let chartSvg = "";
       if (total === 0) {
@@ -1676,34 +1978,136 @@
       `;
     }
 
+    function renderDash() {
+      if (!perf) return;
+      const t = perf.totals || {};
+      const s = {
+        current_daily_streak: perf.streak || 0,
+        longest_daily_streak: perf.streak || 0,
+        overall_avg_time: t.avg_time || 0,
+        overall_best_time: t.avg_time || 0,
+        accuracy_pct: t.accuracy || 0,
+        correct_answers: t.correct || 0,
+        wrong_answers: Math.max(0, (t.answers || 0) - (t.correct || 0)),
+        total_answers: t.answers || 0,
+        subs_last_year: t.answers || 0,
+        active_days: Object.keys(perf.activity || {}).length
+      };
+
+      $("#stStreak").textContent = `🔥 ${s.current_daily_streak} Days`;
+      $("#stLongestStreak").textContent = `Best: ${s.longest_daily_streak} Days`;
+
+      $("#stAvgTime").textContent = `⚡ ${s.overall_avg_time}s`;
+      $("#stBestTime").textContent = `Fastest: ${s.overall_best_time}s`;
+
+      $("#stAccuracy").textContent = `🎯 ${s.accuracy_pct}%`;
+      $("#stCorrectWrong").textContent = `${s.correct_answers} correct · ${s.wrong_answers} wrong`;
+
+      $("#stTotalAns").textContent = `📝 ${s.total_answers}`;
+      $("#stSubsYear").textContent = `Last year: ${s.subs_last_year}`;
+
+      renderLearning();
+
+      // Timeline for speed chart from series
+      const daysMap = {};
+      ["separate", "mixed"].forEach(m => {
+        (perf.series && perf.series[m] ? perf.series[m] : []).forEach(r => {
+          if (!daysMap[r.day]) daysMap[r.day] = { date: r.day, label: fmtDay(r.day), count: 0, sum: 0 };
+          daysMap[r.day][m] = r.correct > 0 ? Math.round((r.time_sum / r.correct) * 100) / 100 : null;
+          daysMap[r.day].count += r.answers;
+          daysMap[r.day].sum += r.time_sum;
+        });
+      });
+      const allTimeline = Object.values(daysMap).sort((a, b) => a.date.localeCompare(b.date));
+      allTimeline.forEach(item => {
+        item.all = item.count > 0 ? Math.round((item.sum / item.count) * 100) / 100 : null;
+      });
+
+      // Filter timeline by selected interval (15 days, 1 month, 3 months, all time)
+      let filteredTimeline = allTimeline;
+      if (speedInterval !== "all") {
+        const daysLimit = parseInt(speedInterval, 10);
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - daysLimit);
+        const cutoffStr = cutoff.toISOString().slice(0, 10);
+        filteredTimeline = allTimeline.filter(item => item.date >= cutoffStr);
+      }
+
+      // Update improvement banner for the selected interval & mode
+      const banner = $("#improvementBanner");
+      if (banner) {
+        const validPoints = filteredTimeline.filter(item => item[currentSpeedMode] != null);
+        if (validPoints.length >= 2) {
+          const firstAvg = validPoints[0][currentSpeedMode];
+          const latestAvg = validPoints[validPoints.length - 1][currentSpeedMode];
+          const diff = Math.round((firstAvg - latestAvg) * 100) / 100;
+          const intervalNames = {
+            "15": "the last 15 days",
+            "30": "the last month",
+            "90": "the last 3 months",
+            "all": "all time since start"
+          };
+          const periodText = intervalNames[speedInterval] || "this period";
+
+          banner.hidden = false;
+          if (diff > 0) {
+            banner.innerHTML = `⚡ <span>Over <b>${periodText}</b> (${currentSpeedMode} mode): you improved by <b>${diff}s</b> per question (${firstAvg}s → ${latestAvg}s)!</span>`;
+          } else if (diff < 0) {
+            banner.innerHTML = `⏱️ <span>Over <b>${periodText}</b> (${currentSpeedMode} mode): ${firstAvg}s → ${latestAvg}s. Keep practising to push your speed higher!</span>`;
+          } else {
+            banner.innerHTML = `⏱️ <span>Over <b>${periodText}</b> (${currentSpeedMode} mode): steady ${latestAvg}s average.</span>`;
+          }
+        } else if (validPoints.length === 1) {
+          banner.hidden = false;
+          banner.innerHTML = `🌱 <span>1 day of practice recorded in this period (${validPoints[0][currentSpeedMode]}s avg).</span>`;
+        } else {
+          banner.hidden = true;
+        }
+      }
+
+      renderSpeedChart(filteredTimeline, currentSpeedMode);
+      renderRatioChart(s.correct_answers, s.wrong_answers, s.total_answers, s.accuracy_pct);
+
+      $("#calSubtitle").textContent = `${s.subs_last_year} submissions in the last year`;
+      $("#calCurStreak").textContent = `${s.current_daily_streak} days`;
+      $("#calMaxStreak").textContent = `${s.longest_daily_streak} days`;
+      $("#calActiveDays").textContent = `${s.active_days} days`;
+      renderCalendarHeatmap(perf.activity, s.subs_last_year);
+    }
+
     async function openStats() {
       const dlg = $("#statsDialog");
       if (!dlg) return;
       dlg.showModal();
       try {
-        const data = await api("/api/stats");
-        realStatsData = data;
-        if (demoMode) {
-          applyStatsView(getSampleStatsData());
-        } else {
-          // If the player has no multi-day history yet, default demoMode=true so they see the full graph, with toggle to show real
-          if ((!data.timeline || data.timeline.length < 2) && data.summary.total_answers < 5) {
-            demoMode = true;
-            $("#demoStatsBtn").textContent = "🔄 Show My Data";
-            applyStatsView(getSampleStatsData());
-          } else {
-            applyStatsView(data);
-          }
-        }
+        const data = await api("/api/performance");
+        realPerfData = data;
+        perf = demoMode ? demoPerf() : data;
+        renderDash();
       } catch (err) {
-        console.error("Failed to load stats", err);
+        console.error("Failed to load performance stats", err);
       }
     }
 
     $("#demoStatsBtn").onclick = () => {
       demoMode = !demoMode;
-      $("#demoStatsBtn").textContent = demoMode ? "🔄 Show My Data" : "👁️ Sample Preview";
-      applyStatsView(demoMode ? getSampleStatsData() : (realStatsData || getSampleStatsData()));
+      $("#demoStatsBtn").textContent = demoMode ? "🔄 Show My Data" : "👁️ Preview with sample data";
+      perf = demoMode ? demoPerf() : (realPerfData || demoPerf());
+      renderDash();
+    };
+
+    $("#learnTabs").onclick = e => {
+      const btn = e.target.closest("button");
+      if (!btn || !btn.dataset.m) return;
+      learnMode = btn.dataset.m;
+      document.querySelectorAll("#learnTabs button").forEach(b => b.classList.toggle("on", b === btn));
+      renderLearning();
+    };
+
+    $("#pieTabs").onclick = e => {
+      const btn = e.target.closest("button");
+      if (!btn || !btn.dataset.m) return;
+      document.querySelectorAll("#pieTabs button").forEach(b => b.classList.toggle("on", b === btn));
     };
 
     $("#statsBtn").onclick = openStats;
@@ -1716,9 +2120,15 @@
       $("#speedModeTabs").querySelectorAll("button").forEach(b => b.classList.remove("on"));
       btn.classList.add("on");
       currentSpeedMode = btn.dataset.sm;
-      if (currentStatsData) {
-        renderSpeedChart(currentStatsData.timeline, currentSpeedMode);
-      }
+      renderDash();
+    };
+
+    $("#speedIntervalTabs").onclick = e => {
+      const btn = e.target.closest("button");
+      if (!btn || !btn.dataset.range) return;
+      speedInterval = btn.dataset.range;
+      document.querySelectorAll("#speedIntervalTabs button").forEach(b => b.classList.toggle("on", b === btn));
+      renderDash();
     };
 
     loadUser();
