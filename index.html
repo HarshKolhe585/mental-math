@@ -1,386 +1,1199 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mental Math Quest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script>
-  // Apply the saved (or system) theme before first paint, so there's no flash.
-  document.documentElement.dataset.theme = localStorage.getItem("theme") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-</script>
-<style>
-  :root{--bg:#F3F4F6;--surface:#fff;--ink:#1B1F24;--muted:#6B7280;--line:#E5E7EB;--accent:#2F5BEA;--on-accent:#fff;--good:#1E8E5A;--bad:#C93C3C;color-scheme:light}
-  :root[data-theme=dark]{--bg:#0F1216;--surface:#171B21;--ink:#E8EAED;--muted:#9AA3AF;--line:#272D36;--accent:#6C8CFF;--on-accent:#0F1216;--good:#3DD68C;--bad:#FF7B7B;color-scheme:dark}
-  *{box-sizing:border-box} [hidden]{display:none!important}
-  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
-  header{max-width:960px;margin:0 auto;padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  h1{font-size:22px;margin:0} h2{font-size:18px;margin:0 0 2px}
-  .right{display:flex;align-items:center;gap:8px}
-  main{max-width:960px;margin:20px auto;padding:0 20px 40px;display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
-  @media(max-width:760px){main{grid-template-columns:1fr}}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px}
-  .muted{color:var(--muted)} small,.hint{font-size:12px;color:var(--muted)}
-  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid transparent;padding:9px 14px;color:var(--ink);background:none}
-  .primary{width:100%;background:var(--accent);color:var(--on-accent);font-weight:600;padding:13px;margin-top:8px}
-  .primary:hover{filter:brightness(.93)}
-  .ghost{border-color:var(--line)} .ghost:hover{background:var(--bg)}
-  .icon{border:1px solid var(--line);width:38px;height:38px;padding:0;font-size:17px}
-  .field{margin-top:18px} .cap{font-size:12px;color:var(--muted);margin-bottom:6px}
-  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .seg label{flex:1;text-align:center;cursor:pointer}
-  .seg input{display:none}
-  .seg span{display:block;padding:9px 8px}
-  .seg label:has(input:checked) span{background:var(--accent);color:var(--on-accent);font-weight:600}
-  select,input[type=text],input[type=password],#answer{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  select:focus,input:focus{outline:2px solid var(--accent);outline-offset:-1px}
-  .bar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .clock{text-align:right;display:flex;flex-direction:column}
-  #timer{font:700 20px ui-monospace,Consolas,monospace;color:var(--accent);font-variant-numeric:tabular-nums}
-  .prev{min-height:22px;margin-top:14px}
-  .qcard{margin:6px 0 14px;padding:34px 10px;text-align:center;border:1px solid var(--line);border-radius:12px;font-size:clamp(40px,9vw,58px);font-weight:700;font-variant-numeric:tabular-nums}
-  .fb{min-height:28px;text-align:center;font-weight:700;font-size:17px;margin-bottom:12px}
-  #answer{font-size:24px;text-align:center;padding:12px}
-  #form{text-align:center} #voice{text-align:center}
-  #vstatus{color:var(--accent)} .actions{display:flex;justify-content:center;gap:8px;margin-top:20px}
-  .tabs{display:flex;gap:6px;margin:14px 0 8px} .tabs button{padding:5px 12px;border:1px solid var(--line);font-size:13px}
-  .tabs button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-  ol{list-style:none;margin:0;padding:0} li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
-  li .rank{width:26px;color:var(--muted)} li .name{flex:1;overflow:hidden;text-overflow:ellipsis} li .score{font-weight:700}
-  li.you .name{color:var(--accent);font-weight:600}
-  dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:26px;width:min(380px,92vw)}
-  dialog::backdrop{background:rgba(0,0,0,.45)}
-  .err{color:var(--bad);min-height:20px;font-size:13px}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mental Math Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    // Apply the saved (or system) theme before first paint, so there's no flash.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <style>
+    :root {
+      --bg: #F3F4F6;
+      --surface: #fff;
+      --ink: #1B1F24;
+      --muted: #6B7280;
+      --line: #E5E7EB;
+      --accent: #2F5BEA;
+      --on-accent: #fff;
+      --good: #1E8E5A;
+      --bad: #C93C3C;
+      color-scheme: light
+    }
 
-  /* ===== Quest theme: retro-RPG look with original creature partners ===== */
-  :root{--sky:#BFE3FF;--grass:#8FD18A;--edge:#1B1F24;--font-px:"Press Start 2P",ui-monospace,Consolas,monospace}
-  :root[data-theme=dark]{--sky:#16263B;--grass:#1D4630;--edge:#3B4658}
-  :root[data-partner=flame]{--accent:#D9480F} :root[data-partner=leaf]{--accent:#2B8A3E}
-  :root[data-partner=aqua]{--accent:#1971C2} :root[data-partner=spark]{--accent:#B07D00}
-  :root[data-theme=dark][data-partner=flame]{--accent:#FF8A4C} :root[data-theme=dark][data-partner=leaf]{--accent:#51CF66}
-  :root[data-theme=dark][data-partner=aqua]{--accent:#4DABF7} :root[data-theme=dark][data-partner=spark]{--accent:#FFD43B}
-  body{background:linear-gradient(180deg,var(--sky),var(--bg) 360px),var(--bg)}
-  h1{font:16px/1.3 var(--font-px)} h2{font:13px/1.5 var(--font-px)}
-  .card{border:3px solid var(--edge);box-shadow:5px 5px 0 var(--edge);border-radius:8px}
-  .primary{font:12px var(--font-px);border:3px solid var(--edge);box-shadow:0 4px 0 var(--edge);border-radius:8px}
-  .primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
-  .seg{border:2px solid var(--edge);border-radius:8px}
-  .seg.partners span{font-size:30px;line-height:1.25;padding:10px 4px}
-  .seg.partners small{display:block;font:9px var(--font-px);margin-top:4px}
-  .seg label:has(input:checked) small{color:inherit}
-  .qcard{position:relative;border:3px solid var(--edge);border-radius:8px;font-family:var(--font-px);font-size:clamp(26px,6.5vw,38px);padding:44px 10px 30px}
-  .qcard::before{content:"A wild question appeared!";position:absolute;top:12px;left:0;right:0;font:9px var(--font-px);color:var(--muted)}
-  .stage{position:relative;height:176px;margin:12px 0 14px;border:3px solid var(--edge);border-radius:8px;overflow:hidden;background:linear-gradient(var(--sky) 0 60%,var(--grass) 60%)}
-  .hud{position:absolute;top:10px;left:10px;width:150px;padding:8px 10px;background:var(--surface);border:3px solid var(--edge);border-radius:6px;font:9px/1.5 var(--font-px)}
-  .hud span{float:right;color:var(--muted)}
-  .hp{height:8px;margin-top:6px;background:var(--line);border:2px solid var(--edge);border-radius:4px;overflow:hidden}
-  .hp i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s}
-  .pad{position:absolute;left:8%;bottom:12px;width:120px;height:20px;border-radius:50%;background:rgba(0,0,0,.2)}
-  .mon{position:absolute;left:calc(8% + 14px);bottom:22px;line-height:1;transition:font-size .25s}
-  .foe{position:absolute;right:12%;top:46px;font-size:46px;animation:bob 2s ease-in-out infinite}
-  .mon.hit{animation:bounce .5s} .mon.miss{animation:shake .4s}
-  .mon img{display:block;max-width:240px;width:auto}
-  @keyframes bounce{40%{transform:translateY(-22px)}100%{transform:none}}
-  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-  @keyframes bob{50%{transform:translateY(-8px)}}
-  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+    :root[data-theme=dark] {
+      --bg: #0F1216;
+      --surface: #171B21;
+      --ink: #E8EAED;
+      --muted: #9AA3AF;
+      --line: #272D36;
+      --accent: #6C8CFF;
+      --on-accent: #0F1216;
+      --good: #3DD68C;
+      --bad: #FF7B7B;
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transition: background .2s, color .2s
+    }
+
+    header {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 2px
+    }
+
+    .right {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    main {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px
+    }
+
+    @media(max-width:760px) {
+      main {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 26px
+    }
+
+    .muted {
+      color: var(--muted)
+    }
+
+    small,
+    .hint {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      padding: 9px 14px;
+      color: var(--ink);
+      background: none
+    }
+
+    .primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+      padding: 13px;
+      margin-top: 8px
+    }
+
+    .primary:hover {
+      filter: brightness(.93)
+    }
+
+    .ghost {
+      border-color: var(--line)
+    }
+
+    .ghost:hover {
+      background: var(--bg)
+    }
+
+    .icon {
+      border: 1px solid var(--line);
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 17px
+    }
+
+    .field {
+      margin-top: 18px
+    }
+
+    .cap {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px
+    }
+
+    .seg {
+      display: flex;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .seg label {
+      flex: 1;
+      text-align: center;
+      cursor: pointer
+    }
+
+    .seg input {
+      display: none
+    }
+
+    .seg span {
+      display: block;
+      padding: 9px 8px
+    }
+
+    .seg label:has(input:checked) span {
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600
+    }
+
+    select,
+    input[type=text],
+    input[type=password],
+    #answer {
+      width: 100%;
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px
+    }
+
+    select:focus,
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px
+    }
+
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px
+    }
+
+    .clock {
+      text-align: right;
+      display: flex;
+      flex-direction: column
+    }
+
+    #timer {
+      font: 700 20px ui-monospace, Consolas, monospace;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums
+    }
+
+    .prev {
+      min-height: 22px;
+      margin-top: 14px
+    }
+
+    .qcard {
+      margin: 6px 0 14px;
+      padding: 34px 10px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: clamp(40px, 9vw, 58px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums
+    }
+
+    .fb {
+      min-height: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 12px
+    }
+
+    #answer {
+      font-size: 24px;
+      text-align: center;
+      padding: 12px
+    }
+
+    #form {
+      text-align: center
+    }
+
+    #voice {
+      text-align: center
+    }
+
+    #vstatus {
+      color: var(--accent)
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin: 14px 0 8px
+    }
+
+    .tabs button {
+      padding: 5px 12px;
+      border: 1px solid var(--line);
+      font-size: 13px
+    }
+
+    .tabs button.on {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: var(--accent)
+    }
+
+    ol {
+      list-style: none;
+      margin: 0;
+      padding: 0
+    }
+
+    li {
+      display: flex;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line)
+    }
+
+    li .rank {
+      width: 26px;
+      color: var(--muted)
+    }
+
+    li .name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    li .score {
+      font-weight: 700
+    }
+
+    li.you .name {
+      color: var(--accent);
+      font-weight: 600
+    }
+
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 26px;
+      width: min(380px, 92vw)
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, .45)
+    }
+
+    .err {
+      color: var(--bad);
+      min-height: 20px;
+      font-size: 13px
+    }
+
+    /* ===== Quest theme: retro-RPG look with original creature partners ===== */
+    :root {
+      --sky: #BFE3FF;
+      --grass: #8FD18A;
+      --edge: #1B1F24;
+      --font-px: "Press Start 2P", ui-monospace, Consolas, monospace
+    }
+
+    :root[data-theme=dark] {
+      --sky: #16263B;
+      --grass: #1D4630;
+      --edge: #3B4658
+    }
+
+    :root[data-partner=flame] {
+      --accent: #D9480F
+    }
+
+    :root[data-partner=leaf] {
+      --accent: #2B8A3E
+    }
+
+    :root[data-partner=aqua] {
+      --accent: #1971C2
+    }
+
+    :root[data-partner=spark] {
+      --accent: #B07D00
+    }
+
+    :root[data-theme=dark][data-partner=flame] {
+      --accent: #FF8A4C
+    }
+
+    :root[data-theme=dark][data-partner=leaf] {
+      --accent: #51CF66
+    }
+
+    :root[data-theme=dark][data-partner=aqua] {
+      --accent: #4DABF7
+    }
+
+    :root[data-theme=dark][data-partner=spark] {
+      --accent: #FFD43B
+    }
+
+    body {
+      background: linear-gradient(180deg, var(--sky), var(--bg) 360px), var(--bg)
+    }
+
+    h1 {
+      font: 16px/1.3 var(--font-px)
+    }
+
+    h2 {
+      font: 13px/1.5 var(--font-px)
+    }
+
+    .card {
+      border: 3px solid var(--edge);
+      box-shadow: 5px 5px 0 var(--edge);
+      border-radius: 8px
+    }
+
+    .primary {
+      font: 12px var(--font-px);
+      border: 3px solid var(--edge);
+      box-shadow: 0 4px 0 var(--edge);
+      border-radius: 8px
+    }
+
+    .primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--edge)
+    }
+
+    .seg {
+      border: 2px solid var(--edge);
+      border-radius: 8px
+    }
+
+    .seg.partners span {
+      font-size: 30px;
+      line-height: 1.25;
+      padding: 10px 4px
+    }
+
+    .seg.partners small {
+      display: block;
+      font: 9px var(--font-px);
+      margin-top: 4px
+    }
+
+    .seg label:has(input:checked) small {
+      color: inherit
+    }
+
+    .qcard {
+      position: relative;
+      border: 3px solid var(--edge);
+      border-radius: 8px;
+      font-family: var(--font-px);
+      font-size: clamp(26px, 6.5vw, 38px);
+      padding: 44px 10px 30px
+    }
+
+    .qcard::before {
+      content: "A wild question appeared!";
+      position: absolute;
+      top: 12px;
+      left: 0;
+      right: 0;
+      font: 9px var(--font-px);
+      color: var(--muted)
+    }
+
+    .stage {
+      position: relative;
+      height: 176px;
+      margin: 12px 0 14px;
+      border: 3px solid var(--edge);
+      border-radius: 8px;
+      overflow: hidden;
+      background: linear-gradient(var(--sky) 0 60%, var(--grass) 60%)
+    }
+
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 150px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 3px solid var(--edge);
+      border-radius: 6px;
+      font: 9px/1.5 var(--font-px)
+    }
+
+    .hud span {
+      float: right;
+      color: var(--muted)
+    }
+
+    .hp {
+      height: 8px;
+      margin-top: 6px;
+      background: var(--line);
+      border: 2px solid var(--edge);
+      border-radius: 4px;
+      overflow: hidden
+    }
+
+    .hp i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width .35s
+    }
+
+    .pad {
+      position: absolute;
+      left: 8%;
+      bottom: 12px;
+      width: 120px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .2)
+    }
+
+    .mon {
+      position: absolute;
+      left: calc(8% + 14px);
+      bottom: 22px;
+      line-height: 1;
+      transition: font-size .25s
+    }
+
+    .foe {
+      position: absolute;
+      right: 12%;
+      top: 46px;
+      font-size: 46px;
+      animation: bob 2s ease-in-out infinite
+    }
+
+    .mon.hit {
+      animation: bounce .5s
+    }
+
+    .mon.miss {
+      animation: shake .4s
+    }
+
+    .mon img {
+      display: block;
+      max-width: 240px;
+      width: auto
+    }
+
+    @keyframes bounce {
+      40% {
+        transform: translateY(-22px)
+      }
+
+      100% {
+        transform: none
+      }
+    }
+
+    @keyframes shake {
+      25% {
+        transform: translateX(-8px)
+      }
+
+      75% {
+        transform: translateX(8px)
+      }
+    }
+
+    @keyframes bob {
+      50% {
+        transform: translateY(-8px)
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      * {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+
+    /* ===== Performance Dashboard & Journey Styles ===== */
+    :root {
+      --heat-0: #ebedf0;
+      --heat-1: #9be9a8;
+      --heat-2: #40c463;
+      --heat-3: #30a14e;
+      --heat-4: #216e39;
+    }
+    :root[data-theme=dark] {
+      --heat-0: #232734;
+      --heat-1: #0e4429;
+      --heat-2: #006d32;
+      --heat-3: #26a641;
+      --heat-4: #39d353;
+    }
+
+    .stats-dialog {
+      width: min(840px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      border: 3px solid var(--edge);
+      box-shadow: 6px 6px 0 var(--edge);
+      border-radius: 12px;
+      padding: 24px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .stats-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+    }
+
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--font-px);
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stats-section {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .stats-sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .improv-banner {
+      background: rgba(43, 138, 62, 0.12);
+      border: 1px solid var(--accent);
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-container {
+      width: 100%;
+      overflow-x: auto;
+      min-height: 200px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ratio-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+
+    .ratio-details {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 220px;
+      flex: 1;
+    }
+
+    .ratio-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .heatmap-container {
+      width: 100%;
+      overflow-x: auto;
+      padding: 8px 0;
+    }
+
+    .heatmap-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .heatmap-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-cell {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+  </style>
 </head>
+
 <body>
-<header>
-  <h1>Mental Math Quest</h1>
-  <div class="right">
-    <span id="who" class="muted"></span>
-    <button id="authBtn" class="ghost"></button>
-    <button id="theme" class="icon" aria-label="Toggle light or dark theme"></button>
-  </div>
-</header>
+  <header>
+    <h1>Mental Math Quest</h1>
+    <div class="right">
+      <button id="statsBtn" class="ghost" style="display:flex;align-items:center;gap:6px" title="View your journey and performance dashboard">📊 Journey</button>
+      <span id="who" class="muted" style="cursor:pointer" title="Click to view journey and stats"></span>
+      <button id="authBtn" class="ghost"></button>
+      <button id="theme" class="icon" aria-label="Toggle light or dark theme"></button>
+    </div>
+  </header>
 
-<main>
-  <section class="card">
-    <!-- SETUP -->
-    <div id="setup">
-      <h2>Choose your partner</h2>
-      <p class="muted" style="margin:6px 0 0">It grows stronger as your streak climbs.</p>
-      <div class="field"><div class="seg partners">
-        <label><input type="radio" name="partner" value="flame" checked><span>🥚<small>Emberlet</small></span></label>
-        <label><input type="radio" name="partner" value="leaf"><span>🌱<small>Sproutle</small></span></label>
-        <label><input type="radio" name="partner" value="aqua"><span>💧<small>Bubblin</small></span></label>
-        <label><input type="radio" name="partner" value="spark"><span>🥚<small>Voltling</small></span></label>
-      </div></div>
-      <div id="partnerStages"></div>
-      <div class="field"><div class="cap">Mode</div>
-        <div class="seg">
-          <label><input type="radio" name="mode" value="separate" checked><span>Separate operation</span></label>
-          <label><input type="radio" name="mode" value="mixed"><span>Mixed chain</span></label>
-        </div></div>
-      <div class="field" id="opField"><div class="cap">Operation</div>
-        <select id="op">
-          <option value="add">Addition (+)</option><option value="sub">Subtraction (−)</option>
-          <option value="mul">Multiplication (×)</option><option value="div">Division (÷)</option>
-          <option value="square">Squares (x²)</option><option value="sqrt">Square roots (√)</option>
-        </select></div>
-      <div class="field" id="subField" hidden><div class="cap">Chain style</div>
-        <div class="seg">
-          <label><input type="radio" name="sub" value="guided" checked><span>Guided</span></label>
-          <label><input type="radio" name="sub" value="memory"><span>Memory</span></label>
+  <main>
+    <section class="card">
+      <!-- SETUP -->
+      <div id="setup">
+        <h2>Choose your partner</h2>
+        <p class="muted" style="margin:6px 0 0">It grows stronger as your streak climbs.</p>
+        <div class="field">
+          <div class="seg partners">
+            <label><input type="radio" name="partner" value="flame"
+                checked><span>🥚<small>Emberlet</small></span></label>
+            <label><input type="radio" name="partner" value="leaf"><span>🌱<small>Sproutle</small></span></label>
+            <label><input type="radio" name="partner" value="aqua"><span>💧<small>Bubblin</small></span></label>
+            <label><input type="radio" name="partner" value="spark"><span>🥚<small>Voltling</small></span></label>
+          </div>
         </div>
-        <p class="hint" id="subHint" style="margin:6px 0 0"></p></div>
-      <div class="field"><div class="cap">Answer with</div>
-        <div class="seg">
-          <label><input type="radio" name="input" value="keyboard" checked><span>Keyboard</span></label>
-          <label><input type="radio" name="input" value="voice"><span>Voice</span></label>
+        <div id="partnerStages"></div>
+        <div class="field">
+          <div class="cap">Mode</div>
+          <div class="seg">
+            <label><input type="radio" name="mode" value="separate" checked><span>Separate operation</span></label>
+            <label><input type="radio" name="mode" value="mixed"><span>Mixed chain</span></label>
+          </div>
         </div>
-        <p class="hint" id="voiceHint" style="margin:6px 0 0" hidden></p></div>
-      <button id="start" class="primary">Start</button>
-      <p class="err" id="setupErr"></p>
-    </div>
-
-    <!-- GAME -->
-    <div id="game" hidden>
-      <div class="bar">
-        <span id="stats" class="muted"></span>
-        <div class="clock"><span id="timer">0.00 s</span><small id="last">&nbsp;</small></div>
+        <div class="field" id="opField">
+          <div class="cap">Operation</div>
+          <select id="op">
+            <option value="add">Addition (+)</option>
+            <option value="sub">Subtraction (−)</option>
+            <option value="mul">Multiplication (×)</option>
+            <option value="div">Division (÷)</option>
+            <option value="square">Squares (x²)</option>
+            <option value="sqrt">Square roots (√)</option>
+          </select>
+        </div>
+        <div class="field" id="subField" hidden>
+          <div class="cap">Chain style</div>
+          <div class="seg">
+            <label><input type="radio" name="sub" value="guided" checked><span>Guided</span></label>
+            <label><input type="radio" name="sub" value="memory"><span>Memory</span></label>
+          </div>
+          <p class="hint" id="subHint" style="margin:6px 0 0"></p>
+        </div>
+        <div class="field">
+          <div class="cap">Answer with</div>
+          <div class="seg">
+            <label><input type="radio" name="input" value="keyboard" checked><span>Keyboard</span></label>
+            <label><input type="radio" name="input" value="voice"><span>Voice</span></label>
+          </div>
+          <p class="hint" id="voiceHint" style="margin:6px 0 0" hidden></p>
+        </div>
+        <button id="start" class="primary">Start</button>
+        <p class="err" id="setupErr"></p>
       </div>
-      <div class="prev" id="prev"></div>
-      <div class="stage">
-        <div class="hud"><b id="hudName"></b><span id="hudLv"></span><div class="hp"><i id="hudBar"></i></div></div>
-        <div class="foe">❓</div><div class="pad"></div><div class="mon" id="mon"></div>
+
+      <!-- GAME -->
+      <div id="game" hidden>
+        <div class="bar">
+          <span id="stats" class="muted"></span>
+          <div class="clock"><span id="timer">0.00 s</span><small id="last">&nbsp;</small></div>
+        </div>
+        <div class="prev" id="prev"></div>
+        <div class="stage">
+          <div class="hud"><b id="hudName"></b><span id="hudLv"></span>
+            <div class="hp"><i id="hudBar"></i></div>
+          </div>
+          <div class="foe">❓</div>
+          <div class="pad"></div>
+          <div class="mon" id="mon"></div>
+        </div>
+        <div class="qcard" id="q"></div>
+        <div class="fb" id="fb">&nbsp;</div>
+        <form id="form"><input id="answer" inputmode="numeric" autocomplete="off" placeholder="Your answer">
+          <small>Press Enter to submit</small>
+        </form>
+        <div id="voice" hidden><b id="vstatus"></b>
+          <div id="heard" class="muted"></div>
+        </div>
+        <div class="actions"><button id="restart" class="ghost"></button><button id="end" class="ghost">End
+            session</button></div>
       </div>
-      <div class="qcard" id="q"></div>
-      <div class="fb" id="fb">&nbsp;</div>
-      <form id="form"><input id="answer" inputmode="numeric" autocomplete="off" placeholder="Your answer">
-        <small>Press Enter to submit</small></form>
-      <div id="voice" hidden><b id="vstatus"></b><div id="heard" class="muted"></div></div>
-      <div class="actions"><button id="restart" class="ghost"></button><button id="end" class="ghost">End session</button></div>
+    </section>
+
+    <aside class="card">
+      <h2>Hall of Champions</h2>
+      <p class="muted" style="margin:0">Longest streak of correct answers</p>
+      <div class="tabs" id="tabs">
+        <button data-b="all" class="on">All</button><button data-b="separate">Separate</button><button
+          data-b="mixed">Mixed</button>
+      </div>
+      <ol id="rows"></ol>
+      <p id="me" class="muted" style="margin:14px 0 0"></p>
+    </aside>
+  </main>
+
+  <dialog id="auth">
+    <form id="authForm">
+      <p id="authMsg" class="muted" hidden style="margin:0 0 14px"></p>
+      <div id="googleAuthWrap" style="text-align:center;margin-bottom:12px">
+        <div id="googleBtn" style="display:flex;justify-content:center;min-height:40px"></div>
+      </div>
+      <div id="authDivider"
+        style="display:flex;align-items:center;margin:12px 0 14px;color:var(--muted);font-size:11px">
+        <div style="flex:1;height:1px;background:var(--line)"></div>
+        <span style="padding:0 8px">or with password</span>
+        <div style="flex:1;height:1px;background:var(--line)"></div>
+      </div>
+      <div class="seg" id="authTabs" style="margin-bottom:16px">
+        <label><input type="radio" name="am" value="login" checked><span>Sign in</span></label>
+        <label><input type="radio" name="am" value="register"><span>Create account</span></label>
+      </div>
+      <input type="text" id="u" placeholder="Username" autocomplete="username" style="margin-bottom:10px">
+      <input type="password" id="p" placeholder="Password (8+ characters)" autocomplete="current-password">
+      <p class="hint" id="authHint" hidden style="margin:8px 0 0">Your guest progress carries over to the new account.
+      </p>
+      <p class="err" id="authErr"></p>
+      <button class="primary" id="authGo" style="margin-top:0">Sign in</button>
+      <button type="button" class="ghost" id="authCancel" style="width:100%;margin-top:8px">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog id="statsDialog" class="stats-dialog">
+    <div class="stats-header">
+      <div>
+        <h2 style="margin:0 0 4px">Player Journey & Stats</h2>
+        <p class="muted" style="margin:0;font-size:12px">Track your calculation speed and daily improvement from Day 1</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" id="demoStatsBtn" class="ghost" style="font-size:12px;padding:6px 12px;display:flex;align-items:center;gap:6px" title="Preview dashboard with sample multi-day training data">👁️ Sample Preview</button>
+        <button type="button" id="statsClose" class="ghost icon" style="width:32px;height:32px;font-size:16px" title="Close">✕</button>
+      </div>
     </div>
-  </section>
 
-  <aside class="card">
-    <h2>Hall of Champions</h2>
-    <p class="muted" style="margin:0">Longest streak of correct answers</p>
-    <div class="tabs" id="tabs">
-      <button data-b="all" class="on">All</button><button data-b="separate">Separate</button><button data-b="mixed">Mixed</button>
+    <!-- Summary Cards -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Daily Streak</div>
+        <div class="stat-val" id="stStreak">🔥 0 Days</div>
+        <div class="stat-sub" id="stLongestStreak">Best: 0 Days</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Avg. Calc Time</div>
+        <div class="stat-val" id="stAvgTime">⚡ 0.00s</div>
+        <div class="stat-sub" id="stBestTime">Fastest: 0.00s</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Accuracy</div>
+        <div class="stat-val" id="stAccuracy">🎯 0%</div>
+        <div class="stat-sub" id="stCorrectWrong">0 correct · 0 wrong</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Submissions</div>
+        <div class="stat-val" id="stTotalAns">📝 0</div>
+        <div class="stat-sub" id="stSubsYear">Last year: 0</div>
+      </div>
     </div>
-    <ol id="rows"></ol>
-    <p id="me" class="muted" style="margin:14px 0 0"></p>
-  </aside>
-</main>
 
-<dialog id="auth">
-  <form id="authForm">
-    <p id="authMsg" class="muted" hidden style="margin:0 0 14px"></p>
-    <div id="googleAuthWrap" style="text-align:center;margin-bottom:12px">
-      <div id="googleBtn" style="display:flex;justify-content:center;min-height:40px"></div>
+    <!-- 1. Calculation Speed Improvement Line Graph -->
+    <div class="stats-section">
+      <div class="stats-sec-head">
+        <div>
+          <h3 style="margin:0 0 2px">Calculation Speed Improvement</h3>
+          <p class="muted" style="margin:0;font-size:12px">Avg. seconds per question over days (Lower is faster!)</p>
+        </div>
+        <div class="tabs" id="speedModeTabs" style="margin:0">
+          <button data-sm="all" class="on">All</button>
+          <button data-sm="separate">Separate</button>
+          <button data-sm="mixed">Mixed</button>
+        </div>
+      </div>
+      <div id="improvementBanner" class="improv-banner" hidden></div>
+      <div id="speedChartWrap" class="chart-container">
+        <!-- SVG rendered by renderSpeedChart() -->
+      </div>
     </div>
-    <div id="authDivider" style="display:flex;align-items:center;margin:12px 0 14px;color:var(--muted);font-size:11px">
-      <div style="flex:1;height:1px;background:var(--line)"></div>
-      <span style="padding:0 8px">or with password</span>
-      <div style="flex:1;height:1px;background:var(--line)"></div>
+
+    <!-- 2. Right vs Wrong Answer Ratio (Pie / Doughnut Chart) -->
+    <div class="stats-section">
+      <div class="stats-sec-head">
+        <div>
+          <h3 style="margin:0 0 2px">Right vs. Wrong Answers</h3>
+          <p class="muted" style="margin:0;font-size:12px">Accuracy ratio breakdown</p>
+        </div>
+      </div>
+      <div class="ratio-container">
+        <div id="ratioChartWrap" style="display:flex;justify-content:center;align-items:center">
+          <!-- SVG Doughnut Chart -->
+        </div>
+        <div class="ratio-details" id="ratioDetails">
+          <!-- Text breakdown -->
+        </div>
+      </div>
     </div>
-    <div class="seg" id="authTabs" style="margin-bottom:16px">
-      <label><input type="radio" name="am" value="login" checked><span>Sign in</span></label>
-      <label><input type="radio" name="am" value="register"><span>Create account</span></label>
+
+    <!-- 3. Streak / Activity Calendar Heatmap (LeetCode / GitHub style) -->
+    <div class="stats-section">
+      <div class="stats-sec-head">
+        <div>
+          <h3 style="margin:0 0 2px" id="calTitle">Activity Calendar</h3>
+          <p class="muted" style="margin:0;font-size:12px" id="calSubtitle">0 submissions in the last year</p>
+        </div>
+      </div>
+      <div id="calendarHeatmapWrap" class="heatmap-container">
+        <!-- SVG Heatmap -->
+      </div>
+      <div class="heatmap-footer">
+        <div class="heatmap-badges" id="calBadges">
+          <span class="badge">🔥 Current Streak: <b id="calCurStreak">0 days</b></span>
+          <span class="badge">🏆 Longest Streak: <b id="calMaxStreak">0 days</b></span>
+          <span class="badge">📅 Active Days: <b id="calActiveDays">0 days</b></span>
+        </div>
+        <div class="heatmap-legend">
+          <span>Less</span>
+          <span class="legend-cell" style="background:var(--heat-0)"></span>
+          <span class="legend-cell" style="background:var(--heat-1)"></span>
+          <span class="legend-cell" style="background:var(--heat-2)"></span>
+          <span class="legend-cell" style="background:var(--heat-3)"></span>
+          <span class="legend-cell" style="background:var(--heat-4)"></span>
+          <span>More</span>
+        </div>
+      </div>
     </div>
-    <input type="text" id="u" placeholder="Username" autocomplete="username" style="margin-bottom:10px">
-    <input type="password" id="p" placeholder="Password (8+ characters)" autocomplete="current-password">
-    <p class="hint" id="authHint" hidden style="margin:8px 0 0">Your guest progress carries over to the new account.</p>
-    <p class="err" id="authErr"></p>
-    <button class="primary" id="authGo" style="margin-top:0">Sign in</button>
-    <button type="button" class="ghost" id="authCancel" style="width:100%;margin-top:8px">Cancel</button>
-  </form>
-</dialog>
+  </dialog>
 
-<script>
-const $ = s => document.querySelector(s);
-const val = n => document.querySelector(`input[name=${n}]:checked`).value;
-let user = null, game = null, t0 = 0, busy = false, rec = null, voiceOn = false, board = "all";
-let curStage = 0, partner = "flame";
-let wallMode = false, pendingPayload = null;
+  <script>
+    const $ = s => document.querySelector(s);
+    const val = n => document.querySelector(`input[name=${n}]:checked`).value;
+    let user = null, game = null, t0 = 0, busy = false, rec = null, voiceOn = false, board = "all";
+    let curStage = 0, partner = "flame";
+    let wallMode = false, pendingPayload = null;
 
-async function api(path, body) {
-  const r = await fetch(path, {
-    method: body ? "POST" : "GET",
-    credentials: "include",
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Something went wrong");
-  return d;
-}
+    async function api(path, body) {
+      const r = await fetch(path, {
+        method: body ? "POST" : "GET",
+        credentials: "include",
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Something went wrong");
+      return d;
+    }
 
-/* ---------- theme ---------- */
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  localStorage.setItem("theme", t);
-  $("#theme").textContent = t === "dark" ? "☀" : "☾";
-}
-$("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-setTheme(document.documentElement.dataset.theme);
+    /* ---------- theme ---------- */
+    function setTheme(t) {
+      document.documentElement.dataset.theme = t;
+      localStorage.setItem("theme", t);
+      $("#theme").textContent = t === "dark" ? "☀" : "☾";
+    }
+    $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    setTheme(document.documentElement.dataset.theme);
 
-/* ---------- partner (cosmetic: sets accent colour and mascot) ---------- */
-// Correct answers in a row needed to reach the next level. The LAST level is called MAXXED.
-const STREAK_PER_LEVEL = 5;
-const PARTNERS = {
-  flame: { name: "Emberlet", stages: ["🥚", "🦎", "🐊", "🐲", "🐉", "🌋", "🔥"] },
-  leaf:  { name: "Sproutle", stages: ["🌱", "🌿", "🍀", "🐢", "🦕", "🌴", "🌳"] },
-  aqua:  { name: "Bubblin",  stages: ["💧", "🐟", "🐠", "🐡", "🐬", "🦈", "🐋"] },
-  spark: { name: "Voltling", stages: ["🥚", "🐣", "🐥", "🐤", "🦅", "⚡", "🌩️"] },
-};
-function setPartner(key) {
-  partner = key; document.documentElement.dataset.partner = key; localStorage.setItem("partner", key);
-}
-function drawPartner(streak, react) {
-  const p = PARTNERS[partner], last = p.stages.length - 1, mon = $("#mon");
-  const stage = Math.min(last, Math.floor(streak / STREAK_PER_LEVEL));
-  curStage = stage;
-  const st = p.stages[stage];
-  mon.textContent = "";
-  if (typeof st === "string") {                       // emoji partner
-    mon.textContent = st; mon.style.fontSize = (52 + stage * 7) + "px";
-  } else {                                            // image partner: grows with each level
-    const img = new Image(); img.alt = p.name; img.src = st.img;
-    img.style.height = (66 + stage * 10) + "px";
-    img.onerror = () => { mon.textContent = st.fallback; mon.style.fontSize = (52 + stage * 7) + "px"; };
-    mon.append(img);
-  }
-  $("#hudName").textContent = p.name;
-  $("#hudLv").textContent = stage === last ? "👑 MAXXED" : "⭐ Lv." + (stage + 1);
-  $("#hudBar").style.width = stage === last ? "100%" : (streak % STREAK_PER_LEVEL) * (100 / STREAK_PER_LEVEL) + "%";
-  if (react) { mon.classList.remove("hit", "miss"); void mon.offsetWidth; mon.classList.add(react); }
-}
+    /* ---------- partner (cosmetic: sets accent colour and mascot) ---------- */
+    // Correct answers in a row needed to reach the next level. The LAST level is called MAXXED.
+    const STREAK_PER_LEVEL = 5;
+    const PARTNERS = {
+      flame: { name: "Emberlet", stages: ["🥚", "🦎", "🐊", "🐲", "🐉", "🌋", "🔥"] },
+      leaf: { name: "Sproutle", stages: ["🌱", "🌿", "🍀", "🐢", "🦕", "🌴", "🌳"] },
+      aqua: { name: "Bubblin", stages: ["💧", "🐟", "🐠", "🐡", "🐬", "🦈", "🐋"] },
+      spark: { name: "Voltling", stages: ["🥚", "🐣", "🐥", "🐤", "🦅", "⚡", "🌩️"] },
+    };
+    function setPartner(key) {
+      partner = key; document.documentElement.dataset.partner = key; localStorage.setItem("partner", key);
+    }
+    function drawPartner(streak, react) {
+      const p = PARTNERS[partner], last = p.stages.length - 1, mon = $("#mon");
+      const stage = Math.min(last, Math.floor(streak / STREAK_PER_LEVEL));
+      curStage = stage;
+      const st = p.stages[stage];
+      mon.textContent = "";
+      if (typeof st === "string") {                       // emoji partner
+        mon.textContent = st; mon.style.fontSize = (52 + stage * 7) + "px";
+      } else {                                            // image partner: grows with each level
+        const img = new Image(); img.alt = p.name; img.src = st.img;
+        img.style.height = (66 + stage * 10) + "px";
+        img.onerror = () => { mon.textContent = st.fallback; mon.style.fontSize = (52 + stage * 7) + "px"; };
+        mon.append(img);
+      }
+      $("#hudName").textContent = p.name;
+      $("#hudLv").textContent = stage === last ? "👑 MAXXED" : "⭐ Lv." + (stage + 1);
+      $("#hudBar").style.width = stage === last ? "100%" : (streak % STREAK_PER_LEVEL) * (100 / STREAK_PER_LEVEL) + "%";
+      if (react) { mon.classList.remove("hit", "miss"); void mon.offsetWidth; mon.classList.add(react); }
+    }
 
-/* ---------- account (guest by default) ---------- */
-async function loadUser() {
-  user = await api("/api/me");
-  if (user.guest) {
-    const freeTrials = user.free_trials != null ? user.free_trials : 2;
-    const trialsUsed = user.trials_used != null ? user.trials_used : 0;
-    const n = Math.max(0, freeTrials - trialsUsed);
-    $("#who").textContent = `Guest · ${n} free session(s) left`;
-  } else {
-    $("#who").textContent = "@" + user.username;
-  }
-  $("#authBtn").textContent = user.guest ? "Sign in / Create account" : "Log out";
-  setupGoogleAuth(user.google_client_id);
-  loadBoard();
-}
+    /* ---------- account (guest by default) ---------- */
+    async function loadUser() {
+      user = await api("/api/me");
+      if (user.guest) {
+        const freeTrials = user.free_trials != null ? user.free_trials : 2;
+        const trialsUsed = user.trials_used != null ? user.trials_used : 0;
+        const n = Math.max(0, freeTrials - trialsUsed);
+        $("#who").textContent = `Guest · ${n} free session(s) left`;
+      } else {
+        $("#who").textContent = "@" + user.username;
+      }
+      $("#authBtn").textContent = user.guest ? "Sign in / Create account" : "Log out";
+      setupGoogleAuth(user.google_client_id);
+      loadBoard();
+    }
 
-function setupGoogleAuth(clientId) {
-  const btn = $("#googleBtn");
-  if (!btn) return;
-  if (!clientId) {
-    btn.innerHTML = `
+    function setupGoogleAuth(clientId) {
+      const btn = $("#googleBtn");
+      if (!btn) return;
+      if (!clientId) {
+        btn.innerHTML = `
       <button type="button" class="ghost" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;font-weight:600">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.173 0 7.548 0 9s.347 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/></svg>
         <span>Continue with Google</span>
       </button>
     `;
-    btn.querySelector("button").onclick = () => {
-      $("#authErr").textContent = "Google Sign-In ready: set GOOGLE_CLIENT_ID environment variable to activate.";
-    };
-    return;
-  }
-  let tries = 0;
-  function render() {
-    if (window.google && window.google.accounts) {
-      google.accounts.id.initialize({
-        client_id: clientId,
-        callback: handleGoogleCredential,
-        auto_select: false,
-      });
-      btn.innerHTML = "";
-      google.accounts.id.renderButton(btn, {
-        theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
-        size: "large",
-        width: 320,
-        text: "continue_with",
-        shape: "rectangular"
-      });
-    } else if (++tries < 30) {
-      setTimeout(render, 150);
+        btn.querySelector("button").onclick = () => {
+          $("#authErr").textContent = "Google Sign-In ready: set GOOGLE_CLIENT_ID environment variable to activate.";
+        };
+        return;
+      }
+      let tries = 0;
+      function render() {
+        if (window.google && window.google.accounts) {
+          google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+          });
+          btn.innerHTML = "";
+          google.accounts.id.renderButton(btn, {
+            theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
+            size: "large",
+            width: 320,
+            text: "continue_with",
+            shape: "rectangular"
+          });
+        } else if (++tries < 30) {
+          setTimeout(render, 150);
+        }
+      }
+      render();
     }
-  }
-  render();
-}
 
-async function handleGoogleCredential(response) {
-  try {
-    $("#authErr").textContent = "";
-    await api("/api/auth/google", { credential: response.credential });
-    const wasWall = wallMode;
-    wallMode = false;
-    $("#auth").close();
-    $("#p").value = "";
-    await loadUser();
-    if (wasWall) resumeAfterAuth();
-  } catch (err) {
-    $("#authErr").textContent = err.message;
-  }
-}
-$("#authBtn").onclick = async () => {
-  if (user.guest) { $("#authErr").textContent = ""; $("#authMsg").hidden = true; $("#authCancel").hidden = false; $("#auth").showModal(); }
-  else { await api("/api/logout", {}); endGame(); await loadUser(); }
-};
-$("#authCancel").onclick = () => { if (!wallMode) $("#auth").close(); };
-$("#auth").addEventListener("cancel", e => { if (wallMode) e.preventDefault(); });
-$("#auth").addEventListener("close", () => { if (wallMode) $("#auth").showModal(); });
-$("#authTabs").onchange = () => {
-  const reg = document.querySelector("input[name=am]:checked").value === "register";
-  $("#authGo").textContent = reg ? "Create account" : "Sign in";
-  $("#authHint").hidden = !reg;
-};
-$("#authForm").onsubmit = async e => {
-  e.preventDefault();
-  const mode = document.querySelector("input[name=am]:checked").value;
-  try {
-    await api("/api/" + mode, { username: $("#u").value.trim(), password: $("#p").value });
-    const wasWall = wallMode;
-    wallMode = false;
-    $("#auth").close(); $("#p").value = ""; await loadUser();
-    if (wasWall) resumeAfterAuth();
-  } catch (err) { $("#authErr").textContent = err.message; }
-};
+    async function handleGoogleCredential(response) {
+      try {
+        $("#authErr").textContent = "";
+        await api("/api/auth/google", { credential: response.credential });
+        const wasWall = wallMode;
+        wallMode = false;
+        $("#auth").close();
+        $("#p").value = "";
+        await loadUser();
+        if (wasWall) resumeAfterAuth();
+      } catch (err) {
+        $("#authErr").textContent = err.message;
+      }
+    }
+    $("#authBtn").onclick = async () => {
+      if (user.guest) { $("#authErr").textContent = ""; $("#authMsg").hidden = true; $("#authCancel").hidden = false; $("#auth").showModal(); }
+      else { await api("/api/logout", {}); endGame(); await loadUser(); }
+    };
+    $("#authCancel").onclick = () => { if (!wallMode) $("#auth").close(); };
+    $("#auth").addEventListener("cancel", e => { if (wallMode) e.preventDefault(); });
+    $("#auth").addEventListener("close", () => { if (wallMode) $("#auth").showModal(); });
+    $("#authTabs").onchange = () => {
+      const reg = document.querySelector("input[name=am]:checked").value === "register";
+      $("#authGo").textContent = reg ? "Create account" : "Sign in";
+      $("#authHint").hidden = !reg;
+    };
+    $("#authForm").onsubmit = async e => {
+      e.preventDefault();
+      const mode = document.querySelector("input[name=am]:checked").value;
+      try {
+        await api("/api/" + mode, { username: $("#u").value.trim(), password: $("#p").value });
+        const wasWall = wallMode;
+        wallMode = false;
+        $("#auth").close(); $("#p").value = ""; await loadUser();
+        if (wasWall) resumeAfterAuth();
+      } catch (err) { $("#authErr").textContent = err.message; }
+    };
 
-function openWall() {
-  wallMode = true;
-  $("#authMsg").textContent = "You\u2019ve used your " + (user && user.free_trials != null ? user.free_trials : 2) +
-    " free sessions. Create a free account to keep playing. Your progress is saved and your game continues right where it stopped.";
-  $("#authMsg").hidden = false;
-  $("#authCancel").hidden = true;
-  $("#authErr").textContent = "";
-  const regRadio = document.querySelector("input[name=am][value=register]");
-  regRadio.checked = true;
-  $("#authTabs").onchange();
-  if (!$("#auth").open) $("#auth").showModal();
-}
+    function openWall() {
+      wallMode = true;
+      $("#authMsg").textContent = "You\u2019ve used your " + (user && user.free_trials != null ? user.free_trials : 2) +
+        " free sessions. Create a free account to keep playing. Your progress is saved and your game continues right where it stopped.";
+      $("#authMsg").hidden = false;
+      $("#authCancel").hidden = true;
+      $("#authErr").textContent = "";
+      const regRadio = document.querySelector("input[name=am][value=register]");
+      regRadio.checked = true;
+      $("#authTabs").onchange();
+      if (!$("#auth").open) $("#auth").showModal();
+    }
 
-function resumeAfterAuth() {
-  $("#authMsg").hidden = true;
-  $("#authCancel").hidden = false;
-  if (pendingPayload) {
-    const payload = pendingPayload;
-    pendingPayload = null;
-    submit(payload);
-  } else if (!game) {
-    $("#start").click();
-  }
-}
+    function resumeAfterAuth() {
+      $("#authMsg").hidden = true;
+      $("#authCancel").hidden = false;
+      if (pendingPayload) {
+        const payload = pendingPayload;
+        pendingPayload = null;
+        submit(payload);
+      } else if (!game) {
+        $("#start").click();
+      }
+    }
 
-/* ---------- setup screen ---------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-function syncSetup() {
-  setPartner(val("partner"));
-  const p = PARTNERS[partner];
-  const thresholds = [0, 5, 10, 15, 20, 25, 30];
-  const stageLabels = ["Lv.1", "Lv.2", "Lv.3", "Lv.4", "Lv.5", "Lv.6", "MAXXED"];
-  const stagesEl = $("#partnerStages");
-  if (stagesEl) {
-    stagesEl.innerHTML = `
+    /* ---------- setup screen ---------- */
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function syncSetup() {
+      setPartner(val("partner"));
+      const p = PARTNERS[partner];
+      const thresholds = [0, 5, 10, 15, 20, 25, 30];
+      const stageLabels = ["Lv.1", "Lv.2", "Lv.3", "Lv.4", "Lv.5", "Lv.6", "MAXXED"];
+      const stagesEl = $("#partnerStages");
+      if (stagesEl) {
+        stagesEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:8px 6px;border-radius:8px;border:1px solid var(--line);margin-top:10px;font-size:11px;gap:2px">
         ${p.stages.map((st, i) => `
           <div style="text-align:center;flex:1">
@@ -391,148 +1204,525 @@ function syncSetup() {
         `).join("")}
       </div>
     `;
-  }
-  const mixed = val("mode") === "mixed";
-  $("#opField").hidden = mixed; $("#subField").hidden = !mixed;
-  $("#subHint").textContent = val("sub") === "guided"
-    ? "Shows the previous answer above each step."
-    : "Nothing shown. You carry the number yourself, and a wrong answer isn't corrected.";
-  $("#voiceHint").hidden = !(val("input") === "voice" && !SR);
-  $("#voiceHint").textContent = "Voice needs Chrome, Edge or Safari. Keyboard will be used instead.";
-}
-document.querySelectorAll("#setup input[type=radio]").forEach(i => i.onchange = syncSetup);
-const savedPartner = localStorage.getItem("partner");
-if (PARTNERS[savedPartner]) document.querySelector(`input[name=partner][value=${savedPartner}]`).checked = true;
-syncSetup();
-
-$("#start").onclick = async () => {
-  try {
-    const mode = val("mode");
-    const d = await api("/api/game/start", { mode, op: $("#op").value, guided: val("sub") === "guided" });
-    game = { id: d.game_id, mode, guided: val("sub") === "guided" };
-    $("#setup").hidden = true; $("#game").hidden = false;
-    $("#restart").textContent = mode === "mixed" ? "New chain" : "New series";
-    $("#last").innerHTML = "&nbsp;"; $("#fb").innerHTML = "&nbsp;";
-    const useVoice = val("input") === "voice" && SR;
-    $("#form").hidden = useVoice; $("#voice").hidden = !useVoice;
-    showQuestion(d);
-    if (useVoice) startVoice();
-    await loadUser();
-  } catch (err) {
-    if (err.message === "signup_required") openWall();
-    else $("#setupErr").textContent = err.message;
-  }
-};
-
-/* ---------- game ---------- */
-function showQuestion(d, react) {
-  $("#q").textContent = d.question;
-  $("#stats").textContent = `🎯 ${d.stats.correct}/${d.stats.total} correct · 🔥 streak ${d.stats.streak} · 🏆 best ${d.stats.best}`;
-  let prev = "";
-  if (game.mode === "mixed") prev = !game.guided ? "Memory mode: carry the number yourself"
-                                  : d.prev == null ? "New chain" : `Previous answer: ${d.prev}`;
-  else if (d.new_series && d.stats.total) prev = "New series";
-  $("#prev").textContent = prev;
-  $("#answer").value = ""; $("#answer").focus();
-  drawPartner(d.stats.streak, react);
-  t0 = performance.now();                       // the clock restarts from 0 for each question
-}
-
-(function tick() {                              // live clock, redrawn every frame
-  if (game) $("#timer").textContent = ((performance.now() - t0) / 1000).toFixed(2) + " s";
-  requestAnimationFrame(tick);
-})();
-
-async function submit(payload) {
-  if (busy || !game || wallMode) return;
-  busy = true;
-  try {
-    const d = await api("/api/game/answer", { game_id: game.id, ...payload });
-    if (d.ignored) return;
-    $("#last").textContent = `⚡ last answer ${d.elapsed.toFixed(2)} s`;   // timed by the server
-    $("#fb").style.color = d.ok ? "var(--good)" : "var(--bad)";
-    $("#fb").textContent = d.ok ? (d.stats.streak >= 3 ? "💥 Correct — critical hit!" : "✨ Correct!")
-      : d.correct != null ? `❌ Strike! You said ${d.your}, answer was ${d.correct}` : "❌ Strike!";
-    const before = curStage;
-    showQuestion(d, d.ok ? "hit" : "miss");
-    if (d.ok && curStage > before) {
-      $("#fb").style.color = "var(--accent)";
-      $("#fb").textContent = (curStage === PARTNERS[partner].stages.length - 1 ? `🎉 ${PARTNERS[partner].name} is MAXXED!` : `🌟 ${PARTNERS[partner].name} evolved to Lv.${curStage + 1}!`);
-    }
-    if (d.stats.streak && d.stats.streak === d.stats.best) loadBoard();
-  } catch (err) {
-    if (err.message === "signup_required") { pendingPayload = payload; openWall(); }
-    else { $("#fb").style.color = "var(--bad)"; $("#fb").textContent = err.message; }
-  }
-  finally { busy = false; }
-}
-
-$("#form").onsubmit = e => {
-  e.preventDefault();
-  const raw = $("#answer").value.trim();
-  if (/^-?\d+$/.test(raw)) submit({ answer: parseInt(raw, 10) });
-  else { $("#fb").style.color = "var(--muted)"; $("#fb").textContent = "Enter a whole number"; }
-};
-$("#restart").onclick = async () => {
-  const d = await api("/api/game/restart", { game_id: game.id });
-  $("#fb").innerHTML = "&nbsp;"; showQuestion(d);
-};
-$("#end").onclick = () => { endGame(); loadUser(); };
-function endGame() { stopVoice(); game = null; $("#game").hidden = true; $("#setup").hidden = false; }
-
-/* ---------- voice: the browser keeps the mic open and transcribes continuously ---------- */
-function startVoice() {
-  rec = new SR();
-  rec.continuous = true;          // don't stop after one phrase
-  rec.interimResults = false;     // only react to finished phrases
-  rec.lang = "en-US";
-  rec.onresult = e => {
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (!e.results[i].isFinal) continue;
-      const text = e.results[i][0].transcript.trim();
-      $("#heard").textContent = `Heard: “${text}”`;
-      submit({ text });           // the server turns words into a number and grades it
-    }
-  };
-  rec.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      voiceOn = false; $("#vstatus").textContent = "Microphone blocked";
-      $("#heard").textContent = "Allow microphone access in the address bar, or use keyboard mode.";
-    }
-  };
-  rec.onend = () => { if (voiceOn && game) try { rec.start(); } catch {} };  // browsers end sessions periodically: reopen = always listening
-  voiceOn = true; rec.start(); $("#vstatus").textContent = "● Listening";
-}
-function stopVoice() { voiceOn = false; try { rec && rec.stop(); } catch {} }
-
-/* ---------- leaderboard ---------- */
-async function loadBoard() {
-  try {
-    const d = await api("/api/leaderboard?mode=" + board);
-    const rows = $("#rows"); rows.innerHTML = "";
-    d.rows.forEach(r => {
-      const li = document.createElement("li");
-      if (user && r.username === user.username) li.className = "you";
-      for (const [cls, text] of [["rank", r.rank], ["name", r.username], ["score", r.best]]) {
-        const s = document.createElement("span"); s.className = cls; s.textContent = text; li.append(s);
       }
-      rows.append(li);
-    });
-    $("#me").textContent = d.me.guest
-      ? `Your best streak: ${d.me.best}. Create an account to appear on the leaderboard.`
-      : d.me.rank ? `You are #${d.me.rank} with a best streak of ${d.me.best}.` : "Play a game to get on the board.";
-    if (!d.rows.length) $("#rows").innerHTML = '<li class="muted">No scores yet. Be the first.</li>';
-  } catch {}
-}
-$("#tabs").onclick = e => {
-  if (!e.target.dataset.b) return;
-  board = e.target.dataset.b;
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b === e.target));
-  loadBoard();
-};
-setInterval(() => { if (!document.hidden) loadBoard(); }, 10000);   // near-real-time refresh
+      const mixed = val("mode") === "mixed";
+      $("#opField").hidden = mixed; $("#subField").hidden = !mixed;
+      $("#subHint").textContent = val("sub") === "guided"
+        ? "Shows the previous answer above each step."
+        : "Nothing shown. You carry the number yourself, and a wrong answer isn't corrected.";
+      $("#voiceHint").hidden = !(val("input") === "voice" && !SR);
+      $("#voiceHint").textContent = "Voice needs Chrome, Edge or Safari. Keyboard will be used instead.";
+    }
+    document.querySelectorAll("#setup input[type=radio]").forEach(i => i.onchange = syncSetup);
+    const savedPartner = localStorage.getItem("partner");
+    if (PARTNERS[savedPartner]) document.querySelector(`input[name=partner][value=${savedPartner}]`).checked = true;
+    syncSetup();
 
-loadUser();
-</script>
+    $("#start").onclick = async () => {
+      try {
+        const mode = val("mode");
+        const d = await api("/api/game/start", { mode, op: $("#op").value, guided: val("sub") === "guided" });
+        game = { id: d.game_id, mode, guided: val("sub") === "guided" };
+        $("#setup").hidden = true; $("#game").hidden = false;
+        $("#restart").textContent = mode === "mixed" ? "New chain" : "New series";
+        $("#last").innerHTML = "&nbsp;"; $("#fb").innerHTML = "&nbsp;";
+        const useVoice = val("input") === "voice" && SR;
+        $("#form").hidden = useVoice; $("#voice").hidden = !useVoice;
+        showQuestion(d);
+        if (useVoice) startVoice();
+        await loadUser();
+      } catch (err) {
+        if (err.message === "signup_required") openWall();
+        else $("#setupErr").textContent = err.message;
+      }
+    };
+
+    /* ---------- game ---------- */
+    function showQuestion(d, react) {
+      $("#q").textContent = d.question;
+      $("#stats").textContent = `🎯 ${d.stats.correct}/${d.stats.total} correct · 🔥 streak ${d.stats.streak} · 🏆 best ${d.stats.best}`;
+      let prev = "";
+      if (game.mode === "mixed") prev = !game.guided ? "Memory mode: carry the number yourself"
+        : d.prev == null ? "New chain" : `Previous answer: ${d.prev}`;
+      else if (d.new_series && d.stats.total) prev = "New series";
+      $("#prev").textContent = prev;
+      $("#answer").value = ""; $("#answer").focus();
+      drawPartner(d.stats.streak, react);
+      t0 = performance.now();                       // the clock restarts from 0 for each question
+    }
+
+    (function tick() {                              // live clock, redrawn every frame
+      if (game) $("#timer").textContent = ((performance.now() - t0) / 1000).toFixed(2) + " s";
+      requestAnimationFrame(tick);
+    })();
+
+    async function submit(payload) {
+      if (busy || !game || wallMode) return;
+      busy = true;
+      try {
+        const d = await api("/api/game/answer", { game_id: game.id, ...payload });
+        if (d.ignored) return;
+        $("#last").textContent = `⚡ last answer ${d.elapsed.toFixed(2)} s`;   // timed by the server
+        $("#fb").style.color = d.ok ? "var(--good)" : "var(--bad)";
+        $("#fb").textContent = d.ok ? (d.stats.streak >= 3 ? "💥 Correct — critical hit!" : "✨ Correct!")
+          : d.correct != null ? `❌ Strike! You said ${d.your}, answer was ${d.correct}` : "❌ Strike!";
+        const before = curStage;
+        showQuestion(d, d.ok ? "hit" : "miss");
+        if (d.ok && curStage > before) {
+          $("#fb").style.color = "var(--accent)";
+          $("#fb").textContent = (curStage === PARTNERS[partner].stages.length - 1 ? `🎉 ${PARTNERS[partner].name} is MAXXED!` : `🌟 ${PARTNERS[partner].name} evolved to Lv.${curStage + 1}!`);
+        }
+        if (d.stats.streak && d.stats.streak === d.stats.best) loadBoard();
+      } catch (err) {
+        if (err.message === "signup_required") { pendingPayload = payload; openWall(); }
+        else { $("#fb").style.color = "var(--bad)"; $("#fb").textContent = err.message; }
+      }
+      finally { busy = false; }
+    }
+
+    $("#form").onsubmit = e => {
+      e.preventDefault();
+      const raw = $("#answer").value.trim();
+      if (/^-?\d+$/.test(raw)) submit({ answer: parseInt(raw, 10) });
+      else { $("#fb").style.color = "var(--muted)"; $("#fb").textContent = "Enter a whole number"; }
+    };
+    $("#restart").onclick = async () => {
+      const d = await api("/api/game/restart", { game_id: game.id });
+      $("#fb").innerHTML = "&nbsp;"; showQuestion(d);
+    };
+    $("#end").onclick = () => { endGame(); loadUser(); };
+    function endGame() { stopVoice(); game = null; $("#game").hidden = true; $("#setup").hidden = false; }
+
+    /* ---------- voice: the browser keeps the mic open and transcribes continuously ---------- */
+    function startVoice() {
+      rec = new SR();
+      rec.continuous = true;          // don't stop after one phrase
+      rec.interimResults = false;     // only react to finished phrases
+      rec.lang = "en-US";
+      rec.onresult = e => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (!e.results[i].isFinal) continue;
+          const text = e.results[i][0].transcript.trim();
+          $("#heard").textContent = `Heard: “${text}”`;
+          submit({ text });           // the server turns words into a number and grades it
+        }
+      };
+      rec.onerror = e => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          voiceOn = false; $("#vstatus").textContent = "Microphone blocked";
+          $("#heard").textContent = "Allow microphone access in the address bar, or use keyboard mode.";
+        }
+      };
+      rec.onend = () => { if (voiceOn && game) try { rec.start(); } catch { } };  // browsers end sessions periodically: reopen = always listening
+      voiceOn = true; rec.start(); $("#vstatus").textContent = "● Listening";
+    }
+    function stopVoice() { voiceOn = false; try { rec && rec.stop(); } catch { } }
+
+    /* ---------- leaderboard ---------- */
+    async function loadBoard() {
+      try {
+        const d = await api("/api/leaderboard?mode=" + board);
+        const rows = $("#rows"); rows.innerHTML = "";
+        d.rows.forEach(r => {
+          const li = document.createElement("li");
+          if (user && r.username === user.username) li.className = "you";
+          for (const [cls, text] of [["rank", r.rank], ["name", r.username], ["score", r.best]]) {
+            const s = document.createElement("span"); s.className = cls; s.textContent = text; li.append(s);
+          }
+          rows.append(li);
+        });
+        $("#me").textContent = d.me.guest
+          ? `Your best streak: ${d.me.best}. Create an account to appear on the leaderboard.`
+          : d.me.rank ? `You are #${d.me.rank} with a best streak of ${d.me.best}.` : "Play a game to get on the board.";
+        if (!d.rows.length) $("#rows").innerHTML = '<li class="muted">No scores yet. Be the first.</li>';
+      } catch { }
+    }
+    $("#tabs").onclick = e => {
+      if (!e.target.dataset.b) return;
+      board = e.target.dataset.b;
+      document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b === e.target));
+      loadBoard();
+    };
+    setInterval(() => { if (!document.hidden) loadBoard(); }, 10000);   // near-real-time refresh
+
+    /* ---------- performance dashboard & journey ---------- */
+    let currentStatsData = null;
+    let realStatsData = null;
+    let demoMode = false;
+    let currentSpeedMode = "all";
+
+    function getSampleStatsData() {
+      const today = new Date();
+      const timeline = [];
+      const heatmap = {};
+      const baseDays = [
+        { d: 6, all: 3.82, sep: 3.65, mix: 4.10, cnt: 24, ok: 20 },
+        { d: 5, all: 3.25, sep: 3.05, mix: 3.50, cnt: 30, ok: 26 },
+        { d: 4, all: 2.75, sep: 2.50, mix: 3.05, cnt: 36, ok: 32 },
+        { d: 3, all: 2.30, sep: 2.10, mix: 2.55, cnt: 42, ok: 38 },
+        { d: 2, all: 2.05, sep: 1.85, mix: 2.30, cnt: 48, ok: 44 },
+        { d: 1, all: 1.82, sep: 1.65, mix: 2.05, cnt: 52, ok: 48 },
+        { d: 0, all: 1.65, sep: 1.48, mix: 1.85, cnt: 55, ok: 52 },
+      ];
+
+      baseDays.forEach(b => {
+        const dt = new Date(today);
+        dt.setDate(dt.getDate() - b.d);
+        const yyyy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const key = `${yyyy}-${mm}-${dd}`;
+        const lbl = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        timeline.push({
+          date: key,
+          label: lbl,
+          all: b.all,
+          separate: b.sep,
+          mixed: b.mix,
+          count: b.cnt,
+          correct: b.ok,
+          wrong: b.cnt - b.ok
+        });
+        heatmap[key] = b.cnt;
+      });
+
+      // Scatter practice across past weeks for rich heatmap
+      for (let w = 1; w < 48; w++) {
+        const pDays = [1, 2, 4, 5];
+        pDays.forEach(pd => {
+          const pastDt = new Date(today);
+          pastDt.setDate(pastDt.getDate() - (w * 7 + pd));
+          const k = pastDt.toISOString().slice(0, 10);
+          heatmap[k] = (w % 4 + 1) * 4;
+        });
+      }
+
+      return {
+        summary: {
+          total_answers: 287,
+          correct_answers: 260,
+          wrong_answers: 27,
+          accuracy_pct: 90.6,
+          overall_avg_time: 1.65,
+          overall_best_time: 0.85,
+          improvement_secs: 2.17,
+          current_daily_streak: 7,
+          longest_daily_streak: 14,
+          active_days: 48,
+          subs_last_year: 742,
+          guest: false,
+          username: "ChampionMath"
+        },
+        timeline: timeline,
+        heatmap: heatmap
+      };
+    }
+
+    function applyStatsView(data) {
+      currentStatsData = data;
+      const s = data.summary;
+
+      $("#stStreak").textContent = `🔥 ${s.current_daily_streak} Days`;
+      $("#stLongestStreak").textContent = `Best: ${s.longest_daily_streak} Days`;
+
+      $("#stAvgTime").textContent = `⚡ ${s.overall_avg_time}s`;
+      $("#stBestTime").textContent = `Fastest: ${s.overall_best_time}s`;
+
+      $("#stAccuracy").textContent = `🎯 ${s.accuracy_pct}%`;
+      $("#stCorrectWrong").textContent = `${s.correct_answers} correct · ${s.wrong_answers} wrong`;
+
+      $("#stTotalAns").textContent = `📝 ${s.total_answers}`;
+      $("#stSubsYear").textContent = `Last year: ${s.subs_last_year}`;
+
+      const banner = $("#improvementBanner");
+      if (s.improvement_secs != null && s.improvement_secs > 0) {
+        banner.hidden = false;
+        banner.innerHTML = `⚡ <span>You've improved by <b>${s.improvement_secs}s</b> per question compared to Day 1! Outstanding speed gains!</span>`;
+      } else if (data.timeline && data.timeline.length === 1) {
+        banner.hidden = false;
+        banner.innerHTML = `🌱 <span>Day 1 baseline recorded (<b>${data.timeline[0].all}s</b> avg). Play again tomorrow to start your multi-day speed curve!</span>`;
+      } else {
+        banner.hidden = true;
+      }
+
+      renderSpeedChart(data.timeline, currentSpeedMode);
+      renderRatioChart(s.correct_answers, s.wrong_answers, s.total_answers, s.accuracy_pct);
+
+      $("#calSubtitle").textContent = `${s.subs_last_year} submissions in the last year`;
+      $("#calCurStreak").textContent = `${s.current_daily_streak} days`;
+      $("#calMaxStreak").textContent = `${s.longest_daily_streak} days`;
+      $("#calActiveDays").textContent = `${s.active_days} days`;
+      renderCalendarHeatmap(data.heatmap, s.subs_last_year);
+    }
+
+    function renderCalendarHeatmap(heatmapData, subsLastYear) {
+      const wrap = $("#calendarHeatmapWrap");
+      if (!wrap) return;
+
+      const today = new Date();
+      // End on the Saturday of the current week
+      const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const dayOfWeek = endDate.getDay(); // 0 is Sun, 6 is Sat
+      endDate.setDate(endDate.getDate() + (6 - dayOfWeek));
+
+      const totalWeeks = 53;
+      const totalDays = totalWeeks * 7;
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - (totalDays - 1));
+
+      const cellSize = 11;
+      const cellGap = 3;
+      const leftMargin = 28;
+      const topMargin = 20;
+
+      const svgWidth = leftMargin + totalWeeks * (cellSize + cellGap) + 8;
+      const svgHeight = topMargin + 7 * (cellSize + cellGap) + 8;
+
+      let rects = "";
+      let monthLabels = "";
+      let lastMonth = -1;
+
+      const curr = new Date(startDate);
+      for (let w = 0; w < totalWeeks; w++) {
+        // Month label above the week
+        const m = curr.getMonth();
+        if (m !== lastMonth && w < totalWeeks - 1) {
+          const monthName = curr.toLocaleString("en-US", { month: "short" });
+          const mx = leftMargin + w * (cellSize + cellGap);
+          monthLabels += `<text x="${mx}" y="12" font-size="9" fill="var(--muted)" font-family="sans-serif">${monthName}</text>`;
+          lastMonth = m;
+        }
+
+        for (let d = 0; d < 7; d++) {
+          const yyyy = curr.getFullYear();
+          const mm = String(curr.getMonth() + 1).padStart(2, "0");
+          const dd = String(curr.getDate()).padStart(2, "0");
+          const dateKey = `${yyyy}-${mm}-${dd}`;
+          const count = (heatmapData && heatmapData[dateKey]) || 0;
+
+          let color = "var(--heat-0)";
+          if (count >= 20) color = "var(--heat-4)";
+          else if (count >= 10) color = "var(--heat-3)";
+          else if (count >= 4) color = "var(--heat-2)";
+          else if (count >= 1) color = "var(--heat-1)";
+
+          const rx = leftMargin + w * (cellSize + cellGap);
+          const ry = topMargin + d * (cellSize + cellGap);
+
+          const isFuture = curr > today;
+          if (isFuture) {
+            color = "transparent";
+          }
+
+          const dateReadable = curr.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+          const tipText = isFuture ? "" : `${count} submission${count === 1 ? "" : "s"} on ${dateReadable}`;
+
+          rects += `<rect x="${rx}" y="${ry}" width="${cellSize}" height="${cellSize}" rx="2" fill="${color}">
+            ${tipText ? `<title>${tipText}</title>` : ""}
+          </rect>`;
+
+          curr.setDate(curr.getDate() + 1);
+        }
+      }
+
+      // Day labels on the left (Mon, Wed, Fri)
+      const dayLabels = `
+        <text x="2" y="${topMargin + 1 * (cellSize + cellGap) + 9}" font-size="8" fill="var(--muted)">Mon</text>
+        <text x="2" y="${topMargin + 3 * (cellSize + cellGap) + 9}" font-size="8" fill="var(--muted)">Wed</text>
+        <text x="2" y="${topMargin + 5 * (cellSize + cellGap) + 9}" font-size="8" fill="var(--muted)">Fri</text>
+      `;
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%;min-width:680px;height:auto;display:block">
+          ${monthLabels}
+          ${dayLabels}
+          ${rects}
+        </svg>
+      `;
+    }
+
+    function renderSpeedChart(timeline, mode = "all") {
+      const wrap = $("#speedChartWrap");
+      if (!wrap) return;
+
+      const data = (timeline || []).filter(item => item[mode] != null);
+
+      if (data.length === 0) {
+        wrap.innerHTML = `
+          <div style="text-align:center;padding:36px 10px;color:var(--muted)">
+            <p style="font-size:13px;margin:0 0 6px">No calculation time data recorded for <b>${mode}</b> mode yet.</p>
+            <small>Complete answers in this mode to see your speed line graph!</small>
+          </div>
+        `;
+        return;
+      }
+
+      const W = 620, H = 230;
+      const padL = 50, padR = 40, padT = 32, padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const vals = data.map(d => d[mode]);
+      const minVal = Math.max(0, Math.min(...vals) - 0.4);
+      const maxVal = Math.max(minVal + 1.2, Math.max(...vals) + 0.6);
+
+      // Y-axis gridlines & labels (4 steps)
+      let yGrid = "";
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const val = minVal + (s / steps) * (maxVal - minVal);
+        const yPos = padT + plotH - (s / steps) * plotH;
+        yGrid += `
+          <line x1="${padL}" y1="${yPos}" x2="${W - padR}" y2="${yPos}" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3" />
+          <text x="${padL - 8}" y="${yPos + 4}" font-size="10" fill="var(--muted)" text-anchor="end">${val.toFixed(1)}s</text>
+        `;
+      }
+
+      // Points & Line Path
+      let pathD = "";
+      let circles = "";
+      let xLabels = "";
+
+      data.forEach((d, i) => {
+        const xPos = data.length === 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
+        const yVal = d[mode];
+        const yPos = padT + plotH - ((yVal - minVal) / (maxVal - minVal)) * plotH;
+
+        if (i === 0) pathD += `M ${xPos} ${yPos}`;
+        else pathD += ` L ${xPos} ${yPos}`;
+
+        const tip = `${d.label || d.date}: ${yVal}s avg (${d.count} questions)`;
+
+        // Bold vertex circle & speed value text (matching push-ups/produce sales references)
+        circles += `
+          <circle cx="${xPos}" cy="${yPos}" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="3" style="cursor:pointer">
+            <title>${tip}</title>
+          </circle>
+          <text x="${xPos}" y="${yPos - 11}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="middle" font-family="var(--font-px)">${yVal}s</text>
+        `;
+
+        xLabels += `
+          <text x="${xPos}" y="${H - 12}" font-size="10" fill="var(--muted)" text-anchor="middle">${d.label || d.date}</text>
+        `;
+      });
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--line)" stroke-width="2" />
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--line)" stroke-width="2" />
+          ${yGrid}
+          <path d="${pathD}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          ${circles}
+          ${xLabels}
+        </svg>
+      `;
+    }
+
+    function renderRatioChart(correct, wrong, total, accuracy) {
+      const wrap = $("#ratioChartWrap");
+      const details = $("#ratioDetails");
+      if (!wrap || !details) return;
+
+      const R = 64;
+      const C = 2 * Math.PI * R; // ~402.12
+
+      let chartSvg = "";
+      if (total === 0) {
+        chartSvg = `
+          <svg width="180" height="180" viewBox="0 0 180 180">
+            <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--line)" stroke-width="22" />
+            <text x="90" y="86" text-anchor="middle" font-size="22" font-family="var(--font-px)" fill="var(--muted)">0</text>
+            <text x="90" y="108" text-anchor="middle" font-size="10" fill="var(--muted)">No data</text>
+          </svg>
+        `;
+      } else {
+        const correctRatio = correct / total;
+        const wrongRatio = wrong / total;
+        const dashCorrect = correctRatio * C;
+        const dashWrong = wrongRatio * C;
+
+        chartSvg = `
+          <svg width="180" height="180" viewBox="0 0 180 180">
+            <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--bg)" stroke-width="22" />
+            <circle cx="90" cy="90" r="${R}" fill="none" stroke="#22c55e" stroke-width="22"
+              stroke-dasharray="${dashCorrect} ${C - dashCorrect}" stroke-dashoffset="0"
+              transform="rotate(-90 90 90)" />
+            <circle cx="90" cy="90" r="${R}" fill="none" stroke="#ef4444" stroke-width="22"
+              stroke-dasharray="${dashWrong} ${C - dashWrong}" stroke-dashoffset="-${dashCorrect}"
+              transform="rotate(-90 90 90)" />
+            <text x="90" y="86" text-anchor="middle" font-size="26" font-weight="700" font-family="var(--font-px)" fill="var(--ink)">${total}</text>
+            <text x="90" y="106" text-anchor="middle" font-size="11" fill="var(--muted)">Questions</text>
+            <text x="90" y="122" text-anchor="middle" font-size="10" font-weight="700" fill="#22c55e">${accuracy}% Acc</text>
+          </svg>
+        `;
+      }
+
+      wrap.innerHTML = chartSvg;
+
+      const wrongPct = total > 0 ? (100 - accuracy).toFixed(1) : 0;
+      details.innerHTML = `
+        <div class="ratio-item">
+          <span><b style="color:#22c55e;font-size:15px">●</b> Correct Answers:</span>
+          <b>${correct} <span class="muted" style="font-weight:normal">(${accuracy}%)</span></b>
+        </div>
+        <div class="ratio-item">
+          <span><b style="color:#ef4444;font-size:15px">●</b> Wrong Answers:</span>
+          <b>${wrong} <span class="muted" style="font-weight:normal">(${wrongPct}%)</span></b>
+        </div>
+        <div class="ratio-item">
+          <span><b>📊</b> Total Answers:</span>
+          <b>${total}</b>
+        </div>
+      `;
+    }
+
+    async function openStats() {
+      const dlg = $("#statsDialog");
+      if (!dlg) return;
+      dlg.showModal();
+      try {
+        const data = await api("/api/stats");
+        realStatsData = data;
+        if (demoMode) {
+          applyStatsView(getSampleStatsData());
+        } else {
+          // If the player has no multi-day history yet, default demoMode=true so they see the full graph, with toggle to show real
+          if ((!data.timeline || data.timeline.length < 2) && data.summary.total_answers < 5) {
+            demoMode = true;
+            $("#demoStatsBtn").textContent = "🔄 Show My Data";
+            applyStatsView(getSampleStatsData());
+          } else {
+            applyStatsView(data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load stats", err);
+      }
+    }
+
+    $("#demoStatsBtn").onclick = () => {
+      demoMode = !demoMode;
+      $("#demoStatsBtn").textContent = demoMode ? "🔄 Show My Data" : "👁️ Sample Preview";
+      applyStatsView(demoMode ? getSampleStatsData() : (realStatsData || getSampleStatsData()));
+    };
+
+    $("#statsBtn").onclick = openStats;
+    $("#who").onclick = openStats;
+    $("#statsClose").onclick = () => $("#statsDialog").close();
+
+    $("#speedModeTabs").onclick = e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      $("#speedModeTabs").querySelectorAll("button").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      currentSpeedMode = btn.dataset.sm;
+      if (currentStatsData) {
+        renderSpeedChart(currentStatsData.timeline, currentSpeedMode);
+      }
+    };
+
+    loadUser();
+  </script>
 </body>
+
 </html>
