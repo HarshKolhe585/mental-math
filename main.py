@@ -13,6 +13,7 @@ Design notes
 * Endpoints are plain `def`, so FastAPI runs them in a thread pool and the
   CPU-heavy password hashing never blocks other players.
 """
+import datetime
 import hashlib
 import hmac
 import json
@@ -54,6 +55,10 @@ CREATE TABLE IF NOT EXISTS games(
   id TEXT PRIMARY KEY, user_id INTEGER, mode TEXT, op TEXT, guided INTEGER,
   q_text TEXT, q_answer INTEGER, correct INTEGER, total INTEGER, streak INTEGER,
   best INTEGER, asked_at REAL);
+CREATE TABLE IF NOT EXISTS answers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, game_id TEXT, mode TEXT,
+  elapsed REAL, ok INTEGER, created REAL);
+CREATE INDEX IF NOT EXISTS idx_answers_user_created ON answers(user_id, created);
 """
 
 
@@ -78,6 +83,10 @@ def ensure_columns(conn):
         conn.execute("ALTER TABLE users ADD COLUMN email TEXT")
     if "google_id" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN google_id TEXT")
+    conn.execute("CREATE TABLE IF NOT EXISTS answers("
+                 "id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, game_id TEXT, mode TEXT, "
+                 "elapsed REAL, ok INTEGER, created REAL)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_answers_user_created ON answers(user_id, created)")
 
 
 with db() as _c:
@@ -207,6 +216,7 @@ def login(creds: Creds, request: Request, response: Response):
         guest = get_user(c, request, response)
         if guest["is_guest"] and guest["id"] != u["id"]:
             c.execute("UPDATE games SET user_id=? WHERE user_id=?", (u["id"], guest["id"]))
+            c.execute("UPDATE answers SET user_id=? WHERE user_id=?", (u["id"], guest["id"]))
             c.execute("UPDATE users SET best_separate=MAX(best_separate,?), "
                       "best_mixed=MAX(best_mixed,?), "
                       "total_correct=total_correct+? WHERE id=?",
@@ -266,6 +276,7 @@ def auth_google(req: GoogleAuthReq, request: Request, response: Response):
             # Merge current guest progress into existing account if different
             if current_guest["is_guest"] and current_guest["id"] != existing["id"]:
                 c.execute("UPDATE games SET user_id=? WHERE user_id=?", (existing["id"], current_guest["id"]))
+                c.execute("UPDATE answers SET user_id=? WHERE user_id=?", (existing["id"], current_guest["id"]))
                 c.execute("UPDATE users SET best_separate=MAX(best_separate,?), "
                           "best_mixed=MAX(best_mixed,?), "
                           "total_correct=total_correct+? WHERE id=?",
@@ -377,6 +388,10 @@ def answer(req: AnswerReq, request: Request, response: Response):
         if ok:
             c.execute("UPDATE users SET total_correct = total_correct + 1 WHERE id=?", (u["id"],))
 
+        # Record answer metrics for performance dashboard & journey tracking
+        c.execute("INSERT INTO answers(user_id, game_id, mode, elapsed, ok, created) VALUES (?,?,?,?,?,?)",
+                  (u["id"], req.game_id, g["mode"], elapsed, int(ok), time.time()))
+
     guided_chain = g["mode"] == "mixed" and bool(g["guided"])
     reveal = g["mode"] == "separate" or bool(g["guided"])  # Memory mode gives no hints
     return {"ok": ok, "your": value, "elapsed": round(elapsed, 2),
@@ -418,6 +433,172 @@ def leaderboard(request: Request, response: Response, mode: str = "all"):
     return {"rows": [{"rank": i + 1, "username": r["username"], "best": r["best"]}
                      for i, r in enumerate(rows)],
             "me": {"best": mine, "rank": rank, "guest": bool(u["is_guest"])}}
+
+
+# ----------------------------------------------------------------------------
+# Performance Dashboard & Journey: line graphs, accuracy ratio, strike calendar
+# ----------------------------------------------------------------------------
+@app.get("/api/stats")
+def user_stats(request: Request, response: Response):
+    with db() as c:
+        u = get_user(c, request, response)
+        uid = u["id"]
+
+        # 1. Total & Right vs Wrong answers
+        totals = c.execute(
+            "SELECT COUNT(*) AS total, "
+            "COALESCE(SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END), 0) AS correct, "
+            "COALESCE(SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END), 0) AS wrong, "
+            "COALESCE(AVG(elapsed), 0) AS avg_time, "
+            "COALESCE(MIN(CASE WHEN ok=1 THEN elapsed ELSE NULL END), 0) AS best_time "
+            "FROM answers WHERE user_id=?", (uid,)
+        ).fetchone()
+
+        total_ans = totals["total"]
+        correct_ans = totals["correct"]
+        wrong_ans = totals["wrong"]
+        overall_avg_time = round(totals["avg_time"], 2)
+        overall_best_time = round(totals["best_time"], 2)
+
+        # Fallback to games table if answers table has no data yet (for legacy accounts)
+        if total_ans == 0:
+            legacy = c.execute(
+                "SELECT COALESCE(SUM(total), 0) AS total, COALESCE(SUM(correct), 0) AS correct "
+                "FROM games WHERE user_id=?", (uid,)
+            ).fetchone()
+            if legacy and legacy["total"] > 0:
+                total_ans = legacy["total"]
+                correct_ans = legacy["correct"]
+                wrong_ans = max(0, total_ans - correct_ans)
+
+        accuracy = round(100.0 * correct_ans / total_ans, 1) if total_ans > 0 else 0.0
+
+        # 2. Daily calculations & timeline (from Day 1)
+        daily_rows = c.execute(
+            "SELECT date(created, 'unixepoch', 'localtime') AS day, "
+            "mode, "
+            "COUNT(*) AS cnt, "
+            "COALESCE(SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END), 0) AS ok_cnt, "
+            "AVG(elapsed) AS avg_elapsed "
+            "FROM answers WHERE user_id=? "
+            "GROUP BY day, mode ORDER BY day ASC", (uid,)
+        ).fetchall()
+
+        days_map = {}
+        for r in daily_rows:
+            d = r["day"]
+            if not d:
+                continue
+            if d not in days_map:
+                days_map[d] = {
+                    "date": d,
+                    "all_cnt": 0, "all_sum": 0.0, "ok_cnt": 0,
+                    "sep_cnt": 0, "sep_sum": 0.0,
+                    "mix_cnt": 0, "mix_sum": 0.0
+                }
+            cnt = r["cnt"]
+            avg_el = r["avg_elapsed"] or 0.0
+            sum_el = avg_el * cnt
+            days_map[d]["all_cnt"] += cnt
+            days_map[d]["all_sum"] += sum_el
+            days_map[d]["ok_cnt"] += r["ok_cnt"]
+            if r["mode"] == "separate":
+                days_map[d]["sep_cnt"] += cnt
+                days_map[d]["sep_sum"] += sum_el
+            elif r["mode"] == "mixed":
+                days_map[d]["mix_cnt"] += cnt
+                days_map[d]["mix_sum"] += sum_el
+
+        timeline = []
+        for d in sorted(days_map.keys()):
+            item = days_map[d]
+            try:
+                dt = datetime.date.fromisoformat(d)
+                day_label = dt.strftime("%b %d")
+            except Exception:
+                day_label = d
+            timeline.append({
+                "date": d,
+                "label": day_label,
+                "all": round(item["all_sum"] / item["all_cnt"], 2) if item["all_cnt"] > 0 else None,
+                "separate": round(item["sep_sum"] / item["sep_cnt"], 2) if item["sep_cnt"] > 0 else None,
+                "mixed": round(item["mix_sum"] / item["mix_cnt"], 2) if item["mix_cnt"] > 0 else None,
+                "count": item["all_cnt"],
+                "correct": item["ok_cnt"],
+                "wrong": item["all_cnt"] - item["ok_cnt"]
+            })
+
+        # 3. Heatmap submissions
+        heatmap_counts = {}
+        for item in timeline:
+            heatmap_counts[item["date"]] = item["count"]
+
+        # Calculate daily active streak & longest streak
+        active_dates = []
+        for d in heatmap_counts.keys():
+            if heatmap_counts[d] > 0:
+                try:
+                    active_dates.append(datetime.date.fromisoformat(d))
+                except Exception:
+                    pass
+        active_dates.sort()
+
+        current_daily_streak = 0
+        longest_daily_streak = 0
+        if active_dates:
+            cur = 0
+            prev_d = None
+            for ad in active_dates:
+                if prev_d is None or (ad - prev_d).days == 1:
+                    cur += 1
+                elif (ad - prev_d).days > 1:
+                    cur = 1
+                if cur > longest_daily_streak:
+                    longest_daily_streak = cur
+                prev_d = ad
+
+            today = datetime.date.today()
+            yesterday = today - datetime.timedelta(days=1)
+            if active_dates[-1] in (today, yesterday):
+                cur_s = 1
+                idx = len(active_dates) - 1
+                while idx > 0 and (active_dates[idx] - active_dates[idx - 1]).days == 1:
+                    cur_s += 1
+                    idx -= 1
+                current_daily_streak = cur_s
+
+        # 4. Improvement calculation: Day 1 vs Latest Day
+        improvement_secs = None
+        if len(timeline) >= 2:
+            first_avg = timeline[0]["all"]
+            latest_avg = timeline[-1]["all"]
+            if first_avg is not None and latest_avg is not None:
+                # Positive number means player got faster (e.g. 4.2s down to 2.1s = +2.1s improvement)
+                improvement_secs = round(first_avg - latest_avg, 2)
+
+        # Total submissions in the last year
+        one_year_ago = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
+        subs_last_year = sum(cnt for d, cnt in heatmap_counts.items() if d >= one_year_ago)
+
+        return {
+            "summary": {
+                "total_answers": total_ans,
+                "correct_answers": correct_ans,
+                "wrong_answers": wrong_ans,
+                "accuracy_pct": accuracy,
+                "overall_avg_time": overall_avg_time,
+                "overall_best_time": overall_best_time,
+                "improvement_secs": improvement_secs,
+                "current_daily_streak": current_daily_streak,
+                "longest_daily_streak": longest_daily_streak,
+                "active_days": len(active_dates),
+                "subs_last_year": subs_last_year,
+                "guest": bool(u["is_guest"]),
+                "username": u["username"] or "Guest"
+            },
+            "timeline": timeline,
+            "heatmap": heatmap_counts
+        }
 
 
 if (BASE / "static").is_dir():
